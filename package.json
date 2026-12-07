@@ -1,0 +1,19 @@
+{
+  "name": "slicedrop",
+  "version": "1.0.0",
+  "description": "SliceDrop — Send $5-$25 pieces of Nvidia, Gold, Tesla, and Apple as holographic Solana gift cards with CoinGecko Fair-Price Shield, Smart Spare Change, and 1-tap Blink unwrap.",
+  "type": "module",
+  "private": false,
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "test:catalog": "node test/catalog-shield.test.mjs",
+    "test:solana": "node test/actions-solana.test.mjs",
+    "test:e2e": "node test/e2e-visual.mjs",
+    "test": "node test/catalog-shield.test.mjs && node test/actions-solana.test.mjs"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

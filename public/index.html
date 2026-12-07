@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#F7F6F2" />
+    <title>SliceDrop — Gift a Real Piece of Nvidia, Gold, Tesla &amp; Apple</title>
+    <meta
+      name="description"
+      content="Send $5–$25 pieces of Nvidia, Gold, Tesla, and Apple as interactive metallic gift cards with Fair-Price Shield and 1-tap unwrap. Data powered by CoinGecko."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="SliceDrop" />
+    <meta property="og:title" content="SliceDrop — Gift a Real Piece of Nvidia, Gold, Tesla &amp; Apple" />
+    <meta
+      property="og:description"
+      content="Wrap a $5–$25 real-asset gift card in 5 seconds with live Fair-Price Shield protection. Data powered by CoinGecko."
+    />
+    <meta property="og:image" content="https://slicedrop.quiet-ledger-27a12e8884b5.workers.dev/api/card-svg/nvda" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23111318'/%3E%3Cpolygon points='16,5 27,16 16,27 5,16' fill='%2310B981'/%3E%3Cpolygon points='16,10 22,16 16,22 10,16' fill='%23111318'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <!-- Minimal Consumer Header -->
+      <header class="top-bar">
+        <a href="/" class="brand-mark" id="brand-home-link" aria-label="SliceDrop Home">
+          <span class="brand-emblem" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L22 12L12 22L2 12L12 2Z" fill="currentColor" />
+              <path d="M12 7.2L16.8 12L12 16.8L7.2 12L12 7.2Z" fill="#F7F6F2" />
+            </svg>
+          </span>
+          <span class="brand-wordmark">SliceDrop</span>
+        </a>
+
+        <div class="top-actions">
+          <button
+            type="button"
+            class="header-pill header-wallet-btn"
+            id="wallet-action-btn"
+            aria-label="Try Demo Wallet or Connect Wallet"
+          >
+            <span class="wallet-dot" id="wallet-dot" aria-hidden="true"></span>
+            <span id="wallet-btn-label">Try Demo Wallet</span>
+          </button>
+          <button
+            type="button"
+            class="header-pill header-receipt-btn"
+            id="open-receipt-btn"
+            aria-haspopup="dialog"
+            aria-controls="receipt-sheet"
+          >
+            Receipt <span class="info-glyph" aria-hidden="true">ⓘ</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Consumer Studio Container -->
+      <main class="studio-main" id="studio-main">
+        <!-- VIEW 1: 5-Second Gift Card Studio -->
+        <section class="studio-card" id="create-view" aria-label="Create Gift Card">
+          <p class="studio-whisper" id="studio-whisper">
+            Gift $5–$25 of Nvidia, Gold, Tesla, or Apple — unwrap in 1 tap.
+          </p>
+
+          <div class="card-stage-wrap">
+            <!-- Brushed-Metal / Holographic Foil Interactive Card -->
+            <div class="foil-card-viewport" id="foil-card-viewport">
+              <article
+                class="foil-card foil-emerald-silver is-loading"
+                id="active-foil-card"
+                tabindex="0"
+                aria-live="polite"
+              >
+                <div class="foil-grain" aria-hidden="true"></div>
+                <div class="foil-specular" aria-hidden="true"></div>
+                <div class="foil-rings" aria-hidden="true"></div>
+
+                <div class="foil-content">
+                  <div class="foil-top-row">
+                    <div class="foil-brand-group">
+                      <h1 class="foil-brand-name" id="card-brand-name">Nvidia</h1>
+                      <p class="foil-brand-sub" id="card-brand-sub">AI chip leader</p>
+                    </div>
+
+                    <button
+                      type="button"
+                      class="shield-pill shield-green"
+                      id="card-shield-pill"
+                      title="View Fair-Price Receipt"
+                    >
+                      <span class="shield-dot" aria-hidden="true"></span>
+                      <span id="card-shield-text">Checking fair price…</span>
+                    </button>
+                  </div>
+
+                  <div class="foil-middle-row">
+                    <div class="sparkline-box" id="card-sparkline-box" aria-hidden="true">
+                      <svg
+                        class="sparkline-svg"
+                        id="card-sparkline-svg"
+                        viewBox="0 0 260 44"
+                        preserveAspectRatio="none"
+                      >
+                        <defs>
+                          <linearGradient id="sparkFillGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.28" />
+                            <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+                          </linearGradient>
+                        </defs>
+                        <path id="sparkline-area" d="" fill="url(#sparkFillGrad)" />
+                        <path
+                          id="sparkline-line"
+                          d=""
+                          fill="none"
+                          stroke="#FFFFFF"
+                          stroke-opacity="0.94"
+                          stroke-width="2.2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        />
+                        <circle id="sparkline-dot" cx="-10" cy="-10" r="3" fill="#FFFFFF" />
+                      </svg>
+                    </div>
+                    <p class="foil-story-line" id="card-story-line">Live market trend loading…</p>
+                  </div>
+
+                  <div class="foil-bottom-row">
+                    <div class="foil-value-block">
+                      <span class="foil-value-odometer" id="card-display-amount">$10.00</span>
+                    </div>
+                    <div class="foil-mark-right">
+                      <span class="foil-engraved">SliceDrop Gift</span>
+                    </div>
+                  </div>
+                </div>
+              </article>
+
+              <!-- Envelope Seal Overlay (260ms fold animation during Wrap & Drop) -->
+              <div class="envelope-fold-overlay" id="envelope-fold-overlay" aria-hidden="true">
+                <div class="envelope-flap"></div>
+                <div class="envelope-seal-badge">
+                  <span class="seal-spinner"></span>
+                  <span id="envelope-status-text">Sealing gift card…</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Weekend Markup Alternative Switch Chip (shown ONLY when MARKUP_WARNING) -->
+            <div class="markup-switch-bar" id="markup-switch-bar" hidden>
+              <span class="markup-switch-copy" id="markup-switch-copy">
+                Weekend market closed — higher price right now.
+              </span>
+              <button type="button" class="markup-switch-btn" id="markup-switch-btn">
+                Switch to Gold (Fair Price) →
+              </button>
+            </div>
+
+            <!-- 5-Pill Selector + Prev/Next -->
+            <div class="carousel-controls">
+              <button
+                type="button"
+                class="carousel-arrow"
+                id="prev-card-btn"
+                aria-label="Previous gift card"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M15 18l-6-6 6-6" />
+                </svg>
+              </button>
+
+              <div class="card-pills" id="card-pills" role="tablist" aria-label="Choose a gift card">
+                <button type="button" class="card-pill is-active" data-card-id="nvda" role="tab" aria-selected="true">Nvidia</button>
+                <button type="button" class="card-pill" data-card-id="gold" role="tab" aria-selected="false">Gold</button>
+                <button type="button" class="card-pill" data-card-id="tsla" role="tab" aria-selected="false">Tesla</button>
+                <button type="button" class="card-pill" data-card-id="aapl" role="tab" aria-selected="false">Apple</button>
+                <button type="button" class="card-pill" data-card-id="safe-pick" role="tab" aria-selected="false">Safe Pick</button>
+              </div>
+
+              <button
+                type="button"
+                class="carousel-arrow"
+                id="next-card-btn"
+                aria-label="Next gift card"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 18l6-6-6-6" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Amount Presets + Wise-Style 4-Currency Toggle -->
+          <div class="controls-row" aria-label="Gift amount and currency">
+            <div class="segmented-group amount-group" id="amount-group" role="group" aria-label="Gift amount">
+              <button type="button" class="seg-btn" data-amount="5">$5</button>
+              <button type="button" class="seg-btn is-active" data-amount="10">$10</button>
+              <button type="button" class="seg-btn" data-amount="25">$25</button>
+            </div>
+
+            <div class="segmented-group currency-group" id="currency-group" role="group" aria-label="Display currency">
+              <button type="button" class="seg-btn is-active" data-currency="USD">USD</button>
+              <button type="button" class="seg-btn" data-currency="KRW">KRW</button>
+              <button type="button" class="seg-btn" data-currency="EUR">EUR</button>
+              <button type="button" class="seg-btn" data-currency="JPY">JPY</button>
+            </div>
+          </div>
+
+          <!-- 1-Line Personal Note + Compact From Field -->
+          <div class="note-row">
+            <label class="field-box field-note">
+              <span class="sr-only">Personal note</span>
+              <input
+                type="text"
+                id="gift-note-input"
+                maxlength="120"
+                placeholder="Happy birthday! A real slice of Nvidia."
+                autocomplete="off"
+              />
+            </label>
+            <label class="field-box field-from">
+              <span class="field-prefix">From</span>
+              <input
+                type="text"
+                id="gift-sender-input"
+                maxlength="28"
+                placeholder="Alex"
+                autocomplete="off"
+              />
+            </label>
+          </div>
+
+          <!-- Smart Spare Change Compact Strip (revealed once wallet is active) -->
+          <div class="smart-strip" id="smart-strip" hidden>
+            <div class="smart-active-row" id="smart-active-row">
+              <div class="smart-summary-wrap">
+                <span class="smart-status-dot" id="smart-status-dot" aria-hidden="true"></span>
+                <span class="smart-summary-text" id="smart-summary-text">
+                  Checking your wallet for the lowest-fee way to pay…
+                </span>
+              </div>
+              <button
+                type="button"
+                class="smart-change-btn"
+                id="open-smart-sheet-btn"
+                aria-haspopup="dialog"
+                aria-controls="smart-sheet"
+              >
+                Change
+              </button>
+            </div>
+          </div>
+
+          <!-- Inline feedback alert (only shown on validation/network error) -->
+          <p class="inline-error" id="studio-error" role="alert" hidden></p>
+
+          <!-- Hero CTA -->
+          <button type="button" class="hero-cta" id="wrap-drop-btn">
+            <span class="hero-cta-label" id="wrap-drop-label">Wrap &amp; Drop Gift Card</span>
+          </button>
+        </section>
+
+        <!-- VIEW 2: Gift Wrapped & Ready -->
+        <section class="studio-card wrapped-view" id="wrapped-view" hidden aria-label="Gift Wrapped and Ready">
+          <div class="wrapped-header">
+            <div class="wrapped-check-circle" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 6L9 17l-5-5" />
+              </svg>
+            </div>
+            <div>
+              <h1 class="wrapped-title">Gift Wrapped &amp; Ready</h1>
+              <p class="wrapped-subtitle" id="wrapped-subtitle">
+                Share this link so your friend can peel open their card.
+              </p>
+            </div>
+          </div>
+
+          <!-- Single Calm Verified Summary Line -->
+          <div class="verify-summary-line" id="wrapped-verify-pills">
+            <svg class="verify-summary-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 6L9 17l-5-5" />
+            </svg>
+            <span id="verify-summary-text">Fair price verified · Route simulated · Receipt signed</span>
+          </div>
+
+          <!-- Live 1200x630 Canvas Holographic Foil PNG Preview -->
+          <div class="png-preview-frame">
+            <img
+              id="wrapped-png-preview"
+              class="png-preview-img"
+              alt="1200 by 630 holographic foil gift card preview"
+              width="1200"
+              height="630"
+            />
+          </div>
+
+          <!-- Shareable /g/:id Link Box (keeps /g/sd_... clearly readable) -->
+          <div class="share-box">
+            <span class="share-box-label">Gift Link</span>
+            <div class="share-link-row">
+              <input type="hidden" id="wrapped-share-url" />
+              <div class="share-url-display" id="wrapped-share-display" title="">
+                <span class="share-url-host" id="wrapped-share-host">slicedrop…</span><span class="share-url-path" id="wrapped-share-path">/g/sd_gift</span>
+              </div>
+              <button type="button" class="copy-pill-btn" id="copy-share-btn">Copy</button>
+            </div>
+          </div>
+
+          <!-- Primary Action Pair -->
+          <div class="wrapped-actions-grid">
+            <a
+              href="#"
+              class="primary-action-link"
+              id="open-unwrap-link"
+            >
+              Open Unwrap Page →
+            </a>
+            <button type="button" class="secondary-action-btn" id="download-wrapped-png-btn">
+              Download 1200×630 PNG
+            </button>
+          </div>
+
+          <!-- Subtle Utility Links -->
+          <div class="utility-links-row">
+            <a
+              href="#"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="utility-link"
+              id="open-dialto-link"
+            >
+              Share Blink (dial.to) ↗
+            </a>
+            <span class="utility-sep" aria-hidden="true">·</span>
+            <button type="button" class="utility-link" id="copy-blink-btn">
+              Copy Blink
+            </button>
+            <span class="utility-sep" aria-hidden="true">·</span>
+            <button type="button" class="utility-link" id="wrapped-receipt-btn">
+              Fair-Price Receipt ⓘ
+            </button>
+          </div>
+
+          <button type="button" class="text-reset-btn" id="wrap-another-btn">
+            ← Wrap another gift
+          </button>
+        </section>
+
+        <!-- VIEW 3: Recipient Unwrap View (/g/:id) -->
+        <section class="studio-card unwrap-view" id="unwrap-view" hidden aria-label="Unwrap Your Gift Card">
+          <!-- Loading / Not Found State -->
+          <div class="unwrap-loading" id="unwrap-loading">
+            <div class="seal-spinner dark"></div>
+            <p id="unwrap-loading-text">Opening your gift envelope…</p>
+          </div>
+
+          <!-- Sealed Foil Envelope Stage -->
+          <div class="sealed-stage" id="sealed-stage" hidden>
+            <div class="sealed-envelope foil-emerald-silver" id="sealed-envelope">
+              <div class="foil-grain" aria-hidden="true"></div>
+              <div class="foil-specular" aria-hidden="true"></div>
+              <div class="sealed-flap-line" aria-hidden="true"></div>
+
+              <div class="sealed-inner">
+                <span class="sealed-eyebrow" id="sealed-meta-line">For You · From A friend</span>
+                <div class="sealed-emblem" aria-hidden="true">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+                    <path d="M12 2L22 12L12 22L2 12L12 2Z" fill="currentColor" />
+                    <path d="M12 7.2L16.8 12L12 16.8L7.2 12L12 7.2Z" fill="#111318" />
+                  </svg>
+                </div>
+                <h1 class="sealed-heading" id="sealed-heading">A Gift Slice Awaits</h1>
+                <p class="sealed-sub" id="sealed-sub">Wrapped with Fair-Price Shield</p>
+              </div>
+            </div>
+
+            <button type="button" class="hero-cta peel-cta" id="peel-unwrap-btn">
+              Peel Foil to Unwrap
+            </button>
+          </div>
+
+          <!-- Revealed Unwrapped Card Stage -->
+          <div class="revealed-stage" id="revealed-stage" hidden>
+            <div class="revealed-header">
+              <span class="revealed-badge">Gift Unwrapped</span>
+              <span class="revealed-from" id="revealed-from-line">From A friend</span>
+            </div>
+
+            <!-- Interactive Revealed Metallic Card -->
+            <article class="foil-card foil-emerald-silver" id="revealed-foil-card" tabindex="0">
+              <div class="foil-grain" aria-hidden="true"></div>
+              <div class="foil-specular" aria-hidden="true"></div>
+              <div class="foil-rings" aria-hidden="true"></div>
+
+              <div class="foil-content">
+                <div class="foil-top-row">
+                  <div class="foil-brand-group">
+                    <h1 class="foil-brand-name" id="rev-brand-name">Nvidia</h1>
+                    <p class="foil-brand-sub" id="rev-brand-sub">AI chip leader</p>
+                  </div>
+                  <button
+                    type="button"
+                    class="shield-pill shield-green"
+                    id="rev-shield-pill"
+                  >
+                    <span class="shield-dot" aria-hidden="true"></span>
+                    <span id="rev-shield-text">Fair Price Verified</span>
+                  </button>
+                </div>
+
+                <div class="foil-middle-row">
+                  <div class="sparkline-box" aria-hidden="true">
+                    <svg class="sparkline-svg" viewBox="0 0 260 44" preserveAspectRatio="none">
+                      <defs>
+                        <linearGradient id="revSparkFillGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.28" />
+                          <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+                        </linearGradient>
+                      </defs>
+                      <path id="rev-sparkline-area" d="" fill="url(#revSparkFillGrad)" />
+                      <path
+                        id="rev-sparkline-line"
+                        d=""
+                        fill="none"
+                        stroke="#FFFFFF"
+                        stroke-opacity="0.94"
+                        stroke-width="2.2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
+                      <circle id="rev-sparkline-dot" cx="-10" cy="-10" r="3" fill="#FFFFFF" />
+                    </svg>
+                  </div>
+                  <p class="foil-story-line" id="rev-story-line">Live market price tracked via CoinGecko</p>
+                </div>
+
+                <div class="foil-bottom-row">
+                  <div class="foil-value-block">
+                    <span class="foil-value-odometer" id="rev-live-value">$10.00</span>
+                    <span class="rev-value-delta" id="rev-value-delta">+0.00% today</span>
+                  </div>
+                  <div class="foil-mark-right">
+                    <span class="foil-engraved" id="rev-gift-id">#sd_gift</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Personal Note Card -->
+            <blockquote class="revealed-note-box" id="rev-note-box">
+              <p class="revealed-note-text" id="rev-note-text">“Happy birthday!”</p>
+            </blockquote>
+
+            <!-- Live Market Insight Line -->
+            <p class="revealed-insight" id="rev-insight-line"></p>
+
+            <!-- Recipient Actions -->
+            <div class="wrapped-actions-grid">
+              <button type="button" class="secondary-action-btn" id="rev-download-png-btn">
+                Download 1200×630 PNG
+              </button>
+              <a
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="primary-action-link"
+                id="rev-dialto-link"
+              >
+                Claim Gift (Solana Blink) ↗
+              </a>
+            </div>
+
+            <div class="utility-links-row">
+              <button type="button" class="utility-link" id="rev-receipt-btn">
+                Fair-Price Receipt ⓘ
+              </button>
+              <span class="utility-sep" aria-hidden="true">·</span>
+              <a href="/" class="utility-link" id="rev-create-own-link">
+                Wrap your own gift →
+              </a>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Subtle Official Attribution Footer -->
+      <footer class="site-footer">
+        <a
+          href="https://www.coingecko.com/en/api"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="attribution-link"
+        >
+          Data powered by CoinGecko
+        </a>
+      </footer>
+    </div>
+
+    <!-- DRAWER / BOTTOM SHEET 1: Fair-Price Receipt (Right slide-over on desktop >=960px, bottom sheet on mobile) -->
+    <div class="sheet-backdrop sheet-drawer-desktop" id="receipt-sheet" role="dialog" aria-modal="true" aria-labelledby="receipt-sheet-title" hidden>
+      <div class="sheet-panel">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="sheet-head">
+          <div>
+            <h2 class="sheet-title" id="receipt-sheet-title">Fair-Price Receipt</h2>
+            <p class="sheet-subtitle" id="receipt-card-label">Nvidia · Live market check</p>
+          </div>
+          <button type="button" class="sheet-close-btn" data-close-sheet="receipt-sheet" aria-label="Close Fair-Price Receipt">
+            ✕
+          </button>
+        </div>
+
+        <div class="sheet-body">
+          <!-- Side-by-side price comparison bar -->
+          <div class="receipt-section">
+            <div class="receipt-status-row">
+              <span class="receipt-status-badge" id="receipt-status-badge">Fair Price Now</span>
+              <span class="receipt-diff-val" id="receipt-diff-val">+0.00%</span>
+            </div>
+            <p class="receipt-explain" id="receipt-explain"></p>
+
+            <div class="price-compare-card">
+              <div class="price-bar-row">
+                <div class="price-bar-head">
+                  <span>CoinGecko Reference</span>
+                  <strong id="receipt-ref-price">$0.00</strong>
+                </div>
+                <div class="price-bar-track">
+                  <div class="price-bar-fill ref-fill" id="receipt-ref-bar" style="width: 82%"></div>
+                </div>
+              </div>
+              <div class="price-bar-row">
+                <div class="price-bar-head">
+                  <span>Solana DEX Execution</span>
+                  <strong id="receipt-exec-price">$0.00</strong>
+                </div>
+                <div class="price-bar-track">
+                  <div class="price-bar-fill exec-fill" id="receipt-exec-bar" style="width: 82%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive Weekend Markup Preview Toggle -->
+          <div class="receipt-section weekend-toggle-card" id="weekend-toggle-wrap">
+            <div class="weekend-toggle-info">
+              <strong>Preview Weekend Markup (+2.45%)</strong>
+              <span>See how Fair-Price Shield flags closed US stock hours &amp; suggests 24/7 Gold.</span>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="simulate-weekend-toggle" />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <!-- Live 1-Line CoinGecko Insight -->
+          <div class="receipt-section">
+            <h3 class="receipt-sec-title">Market Insight</h3>
+            <p class="receipt-insight-text" id="receipt-insight-text">Loading live insight…</p>
+          </div>
+
+          <!-- On-Chain Verification Block (Technical proof safely inside Progressive Disclosure) -->
+          <div class="receipt-section">
+            <h3 class="receipt-sec-title">On-Chain &amp; Route Verification</h3>
+            <dl class="tech-grid" id="receipt-tech-grid">
+              <div class="tech-row">
+                <dt>Asset Mint</dt>
+                <dd class="mono-val" id="tech-mint">—</dd>
+              </div>
+              <div class="tech-row">
+                <dt>Mainnet Swap Simulation</dt>
+                <dd id="tech-sim-status">Runs 0-cost dry-run on Wrap</dd>
+              </div>
+              <div class="tech-row">
+                <dt>Liquidity &amp; Route</dt>
+                <dd id="tech-route">—</dd>
+              </div>
+              <div class="tech-row">
+                <dt>Devnet Ed25519 Receipt</dt>
+                <dd id="tech-devnet-status">Signed on Wrap</dd>
+              </div>
+            </dl>
+          </div>
+
+          <!-- CoinGecko Provenance Pills -->
+          <div class="receipt-section">
+            <h3 class="receipt-sec-title">Live Data Provenance</h3>
+            <div class="provenance-pills" id="receipt-provenance-pills"></div>
+            <p class="receipt-attribution">
+              <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer">
+                Data powered by CoinGecko ↗
+              </a>
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM SHEET 2: Change Payment Token (Smart Spare Change — closed by default) -->
+    <div class="sheet-backdrop" id="smart-sheet" role="dialog" aria-modal="true" aria-labelledby="smart-sheet-title" hidden>
+      <div class="sheet-panel">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="sheet-head">
+          <div>
+            <h2 class="sheet-title" id="smart-sheet-title">Change Payment Token</h2>
+            <p class="sheet-subtitle" id="smart-sheet-subtitle">
+              Locks your investments and picks the lowest-fee balance.
+            </p>
+          </div>
+          <button type="button" class="sheet-close-btn" data-close-sheet="smart-sheet" aria-label="Close Payment Token Selector">
+            ✕
+          </button>
+        </div>
+
+        <div class="sheet-body">
+          <div class="wallet-switch-bar" id="wallet-switch-bar">
+            <span class="wallet-mode-pill" id="wallet-mode-pill">Demo Wallet Active</span>
+            <button type="button" class="wallet-connect-inline-btn" id="connect-browser-wallet-btn">
+              Connect Phantom / Solflare
+            </button>
+          </div>
+
+          <div class="token-list" id="smart-token-list" role="radiogroup" aria-label="Payment token choices"></div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

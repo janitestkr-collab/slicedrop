@@ -1,0 +1,365 @@
+{
+  "project": {
+    "title": "SliceDrop — Holographic RWA Gift Cards on Solana",
+    "short_title": "SliceDrop",
+    "badge": "CONSUMER APPS TRACK · LIVE ON SOLANA",
+    "subtitle": "3D Holographic Foil Cards · Fair-Price Shield · Wise-Style FX · Smart Spare Change · Mainnet Jupiter Sim · Blink v2.1.3",
+    "tagline": "Gift Real Stocks. Protected Before You Buy.",
+    "url": "https://slicedrop.quiet-ledger-27a12e8884b5.workers.dev",
+    "cta": "Data powered by CoinGecko · Live on Cloudflare Workers Free Tier ($0)",
+    "accent_color": "#10B981",
+    "bg_color": "#0B1018",
+    "live_capture_defaults": {
+      "viewport_width": 1536,
+      "viewport_height": 827,
+      "device_scale_factor": 1.25,
+      "pad_top": 46,
+      "pad_color": "0x0B1018"
+    }
+  },
+  "audio": {
+    "voice": "en-US-AriaNeural",
+    "rate": "+12%",
+    "pitch": "+0Hz",
+    "bgm_style": "uplifting_tech",
+    "bgm_volume_db": -21.0,
+    "duck_threshold": 0.018,
+    "duck_ratio": 6.5,
+    "target_lufs": -15.4
+  },
+  "subtitles": {
+    "font_size": 46,
+    "margin_v": 64,
+    "max_chars_per_line": 40
+  },
+  "chapters": [
+    "Hook & Foil",
+    "Markup Shield",
+    "FX & Smart Pay",
+    "Wrap & Blink",
+    "Unwrap & Proof",
+    "Architecture",
+    "Summary"
+  ],
+  "scenes": [
+    {
+      "type": "live_capture",
+      "chapter": "Hook & Foil",
+      "show_chapter_bar": true,
+      "url": "https://slicedrop.quiet-ledger-27a12e8884b5.workers.dev",
+      "actions": [
+        { "action": "goto", "url": "https://slicedrop.quiet-ledger-27a12e8884b5.workers.dev", "wait_until": 0.6 },
+        { "action": "wait_for_selector", "selector": "#active-foil-card:not(.is-loading)", "timeout": 22.0 },
+        { "action": "wait_for_selector", "selector": "#sparkline-line[d^='M']", "timeout": 22.0 },
+        {
+          "action": "eval",
+          "js": "new Promise((resolve) => { const t0 = Date.now(); const tick = () => { const s = document.getElementById('card-shield-text')?.textContent || ''; if ((!s.includes('Checking') && s.length > 4) || Date.now() - t0 > 12000) return resolve(true); setTimeout(tick, 180); }; tick(); })",
+          "await_promise": true
+        },
+        { "action": "eval", "js": "new Promise(r => setTimeout(r, 400))", "await_promise": true },
+        { "action": "start_recording" },
+        { "action": "wait", "seconds": 0.7 },
+        { "action": "move", "x": 585, "y": 175, "duration": 0.7 },
+        { "action": "move", "x": 945, "y": 215, "duration": 0.9 },
+        { "action": "move", "x": 605, "y": 355, "duration": 0.9 },
+        { "action": "move", "x": 768, "y": 265, "duration": 0.6 },
+        { "action": "wait", "seconds": 1.2 },
+        { "action": "callout_box", "selector": "#active-foil-card", "label": "ZERO CRYPTO JARGON · 3D FOIL", "color": "#10B981", "padding": 8, "badge_pos": "top", "hold_seconds": 3.4 },
+        { "action": "callout_box", "clear": true },
+        { "action": "click", "selector": "#card-pills [data-card-id='gold']", "move_duration": 0.45, "ripple_color": "#D97706", "wait_after": 0.4 },
+        { "action": "move", "x": 600, "y": 180, "duration": 0.55 },
+        { "action": "move", "x": 935, "y": 225, "duration": 0.8 },
+        { "action": "move", "x": 615, "y": 350, "duration": 0.7 },
+        { "action": "callout_box", "selector": "#card-shield-pill", "label": "GOLD (GLDx) · FAIR PRICE NOW", "color": "#D97706", "padding": 7, "badge_pos": "top", "hold_seconds": 2.4 },
+        { "action": "callout_box", "clear": true },
+        { "action": "click", "selector": "#card-shield-pill", "move_duration": 0.45, "ripple_color": "#10B981", "wait_after": 0.5 },
+        { "action": "wait_for_selector", "selector": "#receipt-sheet:not([hidden])", "timeout": 6.0 },
+        { "action": "move", "x": 1245, "y": 130, "duration": 0.25 },
+        { "action": "callout_box", "selector": ".price-compare-card", "label": "COINGECKO REF VS SOLANA DEX", "color": "#10B981", "padding": 6, "badge_pos": "bottom", "hold_seconds": 4.8 },
+        { "action": "callout_box", "clear": true },
+        { "action": "wait", "seconds": 1.2 }
+      ],
+      "narration": "Sending a friend 25 dollars of Nvidia or Gold shouldn't feel like a DeFi terminal. SliceDrop turns real Solana tokenized stocks into holographic gift cards, with a built-in Fair-Price Shield that catches weekend markups before you buy. On the default screen, there is zero crypto jargon. Tilt the brushed-metal Gold card, and tap the green shield to compare live CoinGecko references against Solana DEX execution.",
+      "narration_lead": 0.2,
+      "narration_tail": 0.3,
+      "min_duration": 22.5,
+      "max_duration": 29.0,
+      "transition": "fade",
+      "transition_duration": 0.35,
+      "sfx": [
+        { "name": "click", "at": 13.5, "volume_db": -16.0 },
+        { "name": "click", "at": 19.6, "volume_db": -16.0 }
+      ]
+    },
+    {
+      "type": "live_capture",
+      "chapter": "Markup Shield",
+      "show_chapter_bar": true,
+      "url": "https://slicedrop.quiet-ledger-27a12e8884b5.workers.dev",
+      "actions": [
+        { "action": "goto", "url": "https://slicedrop.quiet-ledger-27a12e8884b5.workers.dev", "wait_until": 0.6 },
+        { "action": "wait_for_selector", "selector": "#active-foil-card:not(.is-loading)", "timeout": 22.0 },
+        { "action": "wait_for_selector", "selector": "#sparkline-line[d^='M']", "timeout": 22.0 },
+        {
+          "action": "eval",
+          "js": "new Promise((resolve) => { const t0 = Date.now(); const tick = () => { const s = document.getElementById('card-shield-text')?.textContent || ''; if ((!s.includes('Checking') && s.length > 4) || Date.now() - t0 > 12000) return resolve(true); setTimeout(tick, 180); }; tick(); })",
+          "await_promise": true
+        },
+        { "action": "eval", "js": "new Promise(r => setTimeout(r, 350))", "await_promise": true },
+        { "action": "start_recording" },
+        { "action": "wait", "seconds": 1.6 },
+        { "action": "click", "selector": "#card-shield-pill", "move_duration": 0.45, "ripple_color": "#10B981", "wait_after": 0.5 },
+        { "action": "wait_for_selector", "selector": "#receipt-sheet:not([hidden])", "timeout": 6.0 },
+        { "action": "callout_box", "selector": "#weekend-toggle-wrap", "label": "PREVIEW CLOSED US MARKET HOURS", "color": "#F59E0B", "padding": 7, "badge_pos": "top", "hold_seconds": 3.2 },
+        { "action": "callout_box", "clear": true },
+        { "action": "click", "selector": "#weekend-toggle-wrap .toggle-switch", "move_duration": 0.45, "ripple_color": "#EA580C", "wait_after": 0.65 },
+        { "action": "callout_box", "selector": ".price-compare-card", "label": "WEEKEND MARKUP +2.45% CAUGHT", "color": "#EA580C", "padding": 6, "badge_pos": "bottom", "hold_seconds": 4.2 },
+        { "action": "callout_box", "clear": true },
+        { "action": "click", "selector": "[data-close-sheet='receipt-sheet']", "move_duration": 0.35, "ripple_color": "#EA580C", "wait_after": 0.45 },
+        { "action": "callout_box", "selector": "#markup-switch-bar", "label": "1-CLICK 24/7 GOLD PROTECTION", "color": "#EA580C", "padding": 7, "badge_pos": "top", "hold_seconds": 2.4 },
+        { "action": "callout_box", "clear": true },
+        { "action": "click", "selector": "#markup-switch-btn", "move_duration": 0.42, "ripple_color": "#10B981", "wait_after": 0.5 },
+        { "action": "move", "x": 1160, "y": 320, "duration": 0.25 },
+        { "action": "callout_box", "selector": "#card-shield-pill", "label": "PROTECTED · 24/7 FAIR-PRICE GOLD", "color": "#10B981", "padding": 7, "badge_pos": "top", "hold_seconds": 3.4 },
+        { "action": "callout_box", "clear": true },
+        { "action": "wait", "seconds": 1.0 }
+      ],
+      "narration": "Here is the real consumer trap: when US stock markets close on weekends, tokenized equities can trade at steep markups. Toggle Weekend Preview on Nvidia, and Fair-Price Shield immediately flags a plus 2.45 percent markup in orange. One click switches your gift to 24/7 fair-priced Gold, protecting your friend before checkout.",
+      "narration_lead": 0.25,
+      "narration_tail": 0.3,
+      "min_duration": 20.5,
+      "max_duration": 26.5,
+      "transition": "fade",
+      "transition_duration": 0.35,
+      "sfx": [
+        { "name": "click", "at": 6.8, "volume_db": -16.0 },
+        { "name": "alert", "at": 7.4, "volume_db": -17.0 },
+        { "name": "chime", "at": 16.5, "volume_db": -16.0 }
+      ]
+    },
+    {
+      "type": "live_capture",
+      "chapter": "FX & Smart Pay",
+      "show_chapter_bar": true,
+      "url": "https://slicedrop.quiet-ledger-27a12e8884b5.workers.dev",
+      "actions": [
+        { "action": "goto", "url": "https://slicedrop.quiet-ledger-27a12e8884b5.workers.dev", "wait_until": 0.6 },
+        { "action": "wait_for_selector", "selector": "#active-foil-card:not(.is-loading)", "timeout": 22.0 },
+        { "action": "wait_for_selector", "selector": "#sparkline-line[d^='M']", "timeout": 22.0 },
+        {
+          "action": "eval",
+          "js": "new Promise((resolve) => { const t0 = Date.now(); const tick = () => { const s = document.getElementById('card-shield-text')?.textContent || ''; if ((!s.includes('Checking') && s.length > 4) || Date.now() - t0 > 12000) return resolve(true); setTimeout(tick, 180); }; tick(); })",
+          "await_promise": true
+        },
+        { "action": "eval", "js": "new Promise(r => setTimeout(r, 350))", "await_promise": true },
+        { "action": "start_recording" },
+        { "action": "wait", "seconds": 0.7 },
+        { "action": "click", "selector": "#amount-group [data-amount='25']", "move_duration": 0.4, "ripple_color": "#10B981", "wait_after": 0.5 },
+        { "action": "callout_box", "selector": "#card-story-line", "label": "LIVE 7-DAY SLICE SCALING ($5/$10/$25)", "color": "#10B981", "padding": 8, "badge_pos": "top", "hold_seconds": 2.6 },
+        { "action": "callout_box", "clear": true },
+        { "action": "click", "selector": "#currency-group [data-currency='KRW']", "move_duration": 0.4, "ripple_color": "#38BDF8", "wait_after": 0.55 },
+        { "action": "click", "selector": "#amount-group [data-amount='10']", "move_duration": 0.35, "ripple_color": "#38BDF8", "wait_after": 0.45 },
+        { "action": "callout_box", "selector": ".controls-row", "label": "WISE-STYLE 4-CURRENCY LIVE FX", "color": "#38BDF8", "padding": 7, "badge_pos": "bottom", "hold_seconds": 2.5 },
+        { "action": "callout_box", "clear": true },
+        { "action": "click", "selector": "#wallet-action-btn", "move_duration": 0.45, "ripple_color": "#10B981", "wait_after": 0.4 },
+        { "action": "wait_for_selector", "selector": "#smart-strip:not([hidden])", "timeout": 15.0 },
+        {
+          "action": "eval",
+          "js": "new Promise((resolve) => { const t0 = Date.now(); const tick = () => { const s = document.getElementById('smart-summary-text')?.textContent || ''; if ((!s.includes('Checking') && s.length > 10) || Date.now() - t0 > 10000) return resolve(true); setTimeout(tick, 180); }; tick(); })",
+          "await_promise": true
+        },
+        { "action": "wait", "seconds": 0.4 },
+        { "action": "callout_box", "selector": "#smart-strip", "label": "SMART SPARE CHANGE · AUTO-ROUTED", "color": "#10B981", "padding": 7, "badge_pos": "top", "hold_seconds": 2.2 },
+        { "action": "callout_box", "clear": true },
+        { "action": "click", "selector": "#open-smart-sheet-btn", "move_duration": 0.4, "ripple_color": "#10B981", "wait_after": 0.45 },
+        { "action": "wait_for_selector", "selector": "#smart-sheet:not([hidden])", "timeout": 8.0 },
+        { "action": "move", "x": 1160, "y": 320, "duration": 0.25 },
+        { "action": "callout_box", "selector": "#smart-token-list .token-row:first-child", "label": "LOWEST-FEE JUP · SAVES IN KRW", "color": "#10B981", "padding": 6, "badge_pos": "bottom", "hold_seconds": 3.4 },
+        { "action": "callout_box", "selector": "#smart-token-list .token-row:nth-child(4)", "label": "GLDx & NVDAx INVESTMENTS LOCKED", "color": "#F59E0B", "padding": 6, "badge_pos": "top", "hold_seconds": 4.2 },
+        { "action": "callout_box", "clear": true },
+        { "action": "wait", "seconds": 1.2 }
+      ],
+      "narration": "Pick 5, 10, or 25 dollars and watch the seven-day story line scale live. Toggle KRW, Euro, or Yen for instant Wise-style currency conversion. Tap Try Demo Wallet, and Smart Spare Change ranks your balances in local currency: picking low-fee Jupiter over a high-fee small pool, while locking your GLDx and NVDAx investments so you never spend them by mistake.",
+      "narration_lead": 0.25,
+      "narration_tail": 0.3,
+      "min_duration": 24.0,
+      "max_duration": 30.0,
+      "transition": "fade",
+      "transition_duration": 0.35,
+      "sfx": [
+        { "name": "click", "at": 5.5, "volume_db": -16.0 },
+        { "name": "click", "at": 14.8, "volume_db": -16.0 }
+      ]
+    },
+    {
+      "type": "live_capture",
+      "chapter": "Wrap & Blink",
+      "show_chapter_bar": true,
+      "url": "https://slicedrop.quiet-ledger-27a12e8884b5.workers.dev",
+      "actions": [
+        { "action": "goto", "url": "https://slicedrop.quiet-ledger-27a12e8884b5.workers.dev", "wait_until": 0.6 },
+        { "action": "wait_for_selector", "selector": "#active-foil-card:not(.is-loading)", "timeout": 22.0 },
+        { "action": "wait_for_selector", "selector": "#sparkline-line[d^='M']", "timeout": 22.0 },
+        {
+          "action": "eval",
+          "js": "new Promise((resolve) => { const t0 = Date.now(); const tick = () => { const s = document.getElementById('card-shield-text')?.textContent || ''; if ((!s.includes('Checking') && s.length > 4) || Date.now() - t0 > 12000) return resolve(true); setTimeout(tick, 180); }; tick(); })",
+          "await_promise": true
+        },
+        { "action": "eval", "js": "new Promise(r => setTimeout(r, 350))", "await_promise": true },
+        { "action": "start_recording" },
+        { "action": "wait", "seconds": 0.5 },
+        { "action": "click", "selector": "#amount-group [data-amount='25']", "move_duration": 0.38, "ripple_color": "#10B981", "wait_after": 0.3 },
+        { "action": "type", "selector": "#gift-note-input", "text": "Happy birthday! Real Nvidia slice.", "char_delay": 0.02 },
+        { "action": "type", "selector": "#gift-sender-input", "text": "Alex", "char_delay": 0.025 },
+        { "action": "click", "selector": "#wrap-drop-btn", "move_duration": 0.4, "ripple_color": "#10B981", "wait_after": 0.3 },
+        { "action": "wait_for_selector", "selector": "#wrapped-view:not([hidden])", "timeout": 25.0 },
+        { "action": "wait_for_selector", "selector": "#wrapped-png-preview[src^='data:image/png;base64,']", "timeout": 12.0 },
+        { "action": "move", "x": 1160, "y": 360, "duration": 0.25 },
+        { "action": "wait", "seconds": 0.35 },
+        { "action": "callout_box", "selector": "#wrapped-verify-pills", "label": "SERVER MAINNET SIM + ED25519 SIGNED", "color": "#10B981", "padding": 6, "badge_pos": "top", "hold_seconds": 3.4 },
+        { "action": "callout_box", "selector": ".png-preview-frame", "label": "1200×630 HOLOGRAPHIC CANVAS PNG", "color": "#38BDF8", "padding": 6, "badge_pos": "bottom", "hold_seconds": 3.8 },
+        { "action": "callout_box", "selector": ".share-box", "label": "SHAREABLE /g/ LINK + BLINK v2.1.3", "color": "#10B981", "padding": 6, "badge_pos": "top", "hold_seconds": 3.6 },
+        { "action": "callout_box", "selector": ".utility-links-row", "label": "SHARE BLINK ON DIAL.TO", "color": "#F59E0B", "padding": 6, "badge_pos": "top", "hold_seconds": 2.8 },
+        { "action": "callout_box", "clear": true },
+        { "action": "wait", "seconds": 1.2 }
+      ],
+      "narration": "Add a personal note and tap Wrap and Drop. On the server, SliceDrop executes a zero-SOL Solana Mainnet Jupiter simulateTransaction dry-run, signs an Ed25519 receipt, and renders a crisp 1200 by 630 holographic PNG card on HTML5 Canvas. You get a clean shareable link plus a Solana Blink version 2.1.3 ready for social feeds.",
+      "narration_lead": 0.25,
+      "narration_tail": 0.3,
+      "min_duration": 22.5,
+      "max_duration": 29.0,
+      "transition": "fade",
+      "transition_duration": 0.35,
+      "sfx": [
+        { "name": "click", "at": 5.5, "volume_db": -16.0 },
+        { "name": "chime", "at": 10.2, "volume_db": -16.0 }
+      ]
+    },
+    {
+      "type": "live_capture",
+      "chapter": "Unwrap & Proof",
+      "show_chapter_bar": true,
+      "url": "https://slicedrop.quiet-ledger-27a12e8884b5.workers.dev/g/sd_877hg5bp",
+      "actions": [
+        { "action": "goto", "url": "https://slicedrop.quiet-ledger-27a12e8884b5.workers.dev/g/sd_877hg5bp", "wait_until": 0.6 },
+        { "action": "wait_for_selector", "selector": "#sealed-stage:not([hidden])", "timeout": 22.0 },
+        { "action": "eval", "js": "new Promise(r => setTimeout(r, 900))", "await_promise": true },
+        { "action": "start_recording" },
+        { "action": "wait", "seconds": 0.9 },
+        { "action": "callout_box", "selector": "#sealed-envelope", "label": "RECIPIENT 1-TAP SEALED ENVELOPE", "color": "#10B981", "padding": 8, "badge_pos": "bottom", "hold_seconds": 2.3 },
+        { "action": "callout_box", "clear": true },
+        { "action": "click", "selector": "#peel-unwrap-btn", "move_duration": 0.42, "ripple_color": "#10B981", "wait_after": 0.45 },
+        { "action": "wait_for_selector", "selector": "#revealed-stage:not([hidden])", "timeout": 10.0 },
+        { "action": "wait", "seconds": 0.4 },
+        { "action": "move", "x": 605, "y": 195, "duration": 0.55 },
+        { "action": "move", "x": 925, "y": 250, "duration": 0.7 },
+        { "action": "move", "x": 768, "y": 325, "duration": 0.55 },
+        { "action": "callout_box", "selector": "#revealed-foil-card", "label": "LIVE VALUE · ZERO CRYPTO JARGON", "color": "#10B981", "padding": 8, "badge_pos": "top", "hold_seconds": 3.0 },
+        { "action": "callout_box", "clear": true },
+        { "action": "click", "selector": "#rev-receipt-btn", "move_duration": 0.42, "ripple_color": "#38BDF8", "wait_after": 0.5 },
+        { "action": "wait_for_selector", "selector": "#receipt-sheet:not([hidden])", "timeout": 8.0 },
+        { "action": "move", "x": 1320, "y": 320, "duration": 0.25 },
+        { "action": "callout_box", "selector": "#receipt-tech-grid", "label": "MAINNET JUPITER SIM + ED25519 PROOF", "color": "#38BDF8", "padding": 7, "badge_pos": "top", "hold_seconds": 5.0 },
+        { "action": "callout_box", "selector": "#receipt-provenance-pills", "label": "LIVE HTTP-200 PROVENANCE · COINGECKO", "color": "#10B981", "padding": 7, "badge_pos": "top", "hold_seconds": 4.8 },
+        { "action": "callout_box", "clear": true },
+        { "action": "wait", "seconds": 2.2 }
+      ],
+      "narration": "Your friend opens the link to a sealed metallic envelope. One tap peels back the foil to reveal their live gift value, personal note, and a Solana Blink claim button, still with zero crypto jargon. Curious judges can open the Fair-Price Receipt drawer for progressive disclosure: inspecting the server-verified Mainnet Jupiter simulation, route pools, self-verified Ed25519 receipt, live HTTP-200 provenance, and official CoinGecko attribution.",
+      "narration_lead": 0.25,
+      "narration_tail": 0.35,
+      "min_duration": 25.5,
+      "max_duration": 31.5,
+      "transition": "fade",
+      "transition_duration": 0.35,
+      "sfx": [
+        { "name": "click", "at": 4.1, "volume_db": -16.0 },
+        { "name": "chime", "at": 4.9, "volume_db": -16.0 },
+        { "name": "whoosh", "at": 14.8, "volume_db": -17.0 }
+      ]
+    },
+    {
+      "type": "arch_card",
+      "chapter": "Architecture",
+      "show_chapter_bar": true,
+      "badge": "CONSUMER APPS TRACK · ZERO-COST SOLANA EDGE STACK",
+      "title": "SliceDrop Consumer & On-Chain Architecture",
+      "subtitle": "Apple-grade zero-jargon UX backed by CoinGecko intelligence, Jupiter routing & Solana Blinks",
+      "accent_color": "#10B981",
+      "bg_color": "#0B1018",
+      "columns": [
+        {
+          "kicker": "Layer 01 · Market Shield",
+          "title": "CoinGecko + Smart FX",
+          "accent": "#10B981",
+          "items": [
+            "CoinGecko Markets & 7d Sparklines",
+            "Live Fair-Price Shield Markup Alerts",
+            "Wise-Style USD / KRW / EUR / JPY FX",
+            "Smart Spare Change Investment Lock"
+          ]
+        },
+        {
+          "kicker": "Layer 02 · Solana Proof",
+          "title": "Jupiter & Ed25519 Trust",
+          "accent": "#F59E0B",
+          "items": [
+            "Server-Verified Mainnet Swap Dry-Run",
+            "Pure WebCrypto Ed25519 Signed Receipt",
+            "Solana Actions / Blink v2.1.3 Chain",
+            "CAIP-2 Mainnet & Devnet Separation"
+          ]
+        },
+        {
+          "kicker": "Layer 03 · Distribution",
+          "title": "Viral Consumer Polish",
+          "accent": "#38BDF8",
+          "items": [
+            "60fps 15° CSS Holographic Foil UI",
+            "1200×630 HTML5 Canvas Foil PNG",
+            "Dynamic OpenGraph /g/:id Peel Unwrap",
+            "0 npm Deps · Cloudflare Workers KV"
+          ]
+        }
+      ],
+      "metrics": [
+        { "value": "13 / 13", "label": "Automated Verification Tests" },
+        { "value": "0 Jargon", "label": "Default Consumer First Screen" },
+        { "value": "1200×630", "label": "Canvas Foil PNG & Blink v2.1.3" },
+        { "value": "$0 / Free", "label": "Cloudflare Workers + KV Cost" }
+      ],
+      "narration": "Why Solana for consumer gifting? Sub-cent fees, instant global settlement, and shareable Solana Blinks turn a gift link into real tokenized asset ownership. SliceDrop runs with zero npm dependencies on Cloudflare Workers and KV at zero dollar operating cost.",
+      "narration_lead": 0.25,
+      "narration_tail": 0.35,
+      "min_duration": 15.0,
+      "transition": "fade",
+      "transition_duration": 0.4,
+      "sfx": [
+        { "name": "whoosh", "at": 0.15, "volume_db": -16.5 }
+      ]
+    },
+    {
+      "type": "closing_card",
+      "chapter": "Summary",
+      "show_chapter_bar": false,
+      "accent_color": "#10B981",
+      "bg_color": "#0B1018",
+      "title": "SLICEDROP · CONSUMER RWA GIFT CARDS ON SOLANA",
+      "headline": "Gift Real Stocks. Protected Before You Buy.",
+      "highlights": [
+        "5 Holographic Foil Cards · Fair-Price Shield",
+        "Mainnet Jupiter Sim · Ed25519 · Blink v2.1.3",
+        "Data powered by CoinGecko · $0 Edge"
+      ],
+      "url": "https://slicedrop.quiet-ledger-27a12e8884b5.workers.dev",
+      "cta": "Data powered by CoinGecko · Live on Cloudflare Workers Free Tier ($0)",
+      "narration": "Turn tokenized Nvidia, Gold, Tesla, and Apple into gift cards anyone can unwrap in five seconds. Data powered by CoinGecko. Try SliceDrop live right now.",
+      "narration_lead": 0.25,
+      "narration_tail": 0.5,
+      "min_duration": 10.5,
+      "transition": "none",
+      "sfx": [
+        { "name": "chime", "at": 0.45, "volume_db": -15.5 }
+      ]
+    }
+  ]
+}

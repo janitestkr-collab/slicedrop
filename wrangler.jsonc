@@ -1,0 +1,28 @@
+{
+  "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
+  "name": "slicedrop",
+  "account_id": "27a12e8884b54ddf85dfd925285207ce",
+  "main": "src/worker.mjs",
+  "compatibility_date": "2026-01-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "kv_namespaces": [
+    {
+      "binding": "SLICEDROP_GIFTS",
+      "id": "a06952a641e047bb973fc2a9e96b40e2"
+    }
+  ],
+  "vars": {
+    "COINGECKO_TIER": "auto",
+    "SOLANA_MAINNET_RPC": "https://solana-rpc.publicnode.com",
+    "SOLANA_MAINNET_TOKEN_RPC": "https://api.mainnet-beta.solana.com",
+    "SOLANA_DEVNET_RPC": "https://api.zan.top/solana-devnet",
+    "PUBLIC_BASE_URL": "https://slicedrop.quiet-ledger-27a12e8884b5.workers.dev"
+  }
+}
