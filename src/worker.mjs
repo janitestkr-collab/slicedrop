@@ -143,42 +143,55 @@ async function handleGiftSharePage(request, env, giftId) {
 
 export async function handleRequest(request, env = {}, ctx = {}) {
   try {
-    const method = request.method.toUpperCase();
+    const originalMethod = request.method.toUpperCase();
+    const isHead = originalMethod === 'HEAD';
+    const method = isHead ? 'GET' : originalMethod;
+    const effectiveRequest = isHead ? new Request(request.url, { method: 'GET', headers: request.headers }) : request;
+
+    const finalizeHead = (res) => {
+      const secured = withSecurityHeaders(res);
+      if (!isHead || !secured) return secured;
+      return new Response(null, {
+        status: secured.status,
+        statusText: secured.statusText,
+        headers: secured.headers,
+      });
+    };
 
     // Global CORS preflight (Solana Actions v2.1.3 compliant)
-    if (method === 'OPTIONS') {
+    if (originalMethod === 'OPTIONS') {
       return new Response(null, {
         status: 204,
         headers: SOLANA_ACTIONS_CORS_HEADERS,
       });
     }
 
-    const url = new URL(request.url);
+    const url = new URL(effectiveRequest.url);
     const path = url.pathname.replace(/\/+$/, '') || '/';
 
     // Solana Actions / Blinks routes
     if (path === '/actions.json' || path === '/api/actions' || path.startsWith('/api/actions/')) {
-      return withSecurityHeaders(await handleActionsRequest(request, env, ctx));
+      return finalizeHead(await handleActionsRequest(effectiveRequest, env, ctx));
     }
 
     // Core Gift API & SVG routes
     if (path === '/api' || path.startsWith('/api/')) {
-      return withSecurityHeaders(await handleGiftApiRequest(request, env, ctx));
+      return finalizeHead(await handleGiftApiRequest(effectiveRequest, env, ctx));
     }
 
     // Dynamic OpenGraph Gift Share Page (/g/:id)
-    const shareMatch = (method === 'GET' || method === 'HEAD') ? path.match(/^\/g\/([^/]+)$/) : null;
+    const shareMatch = method === 'GET' ? path.match(/^\/g\/([^/]+)$/) : null;
     if (shareMatch) {
       const giftId = safeDecodePathParam(shareMatch[1]);
-      return await handleGiftSharePage(request, env, giftId);
+      return finalizeHead(await handleGiftSharePage(effectiveRequest, env, giftId));
     }
 
     // Static assets (Cloudflare Workers Assets binding)
-    if ((method === 'GET' || method === 'HEAD') && env?.ASSETS && typeof env.ASSETS.fetch === 'function') {
-      return withSecurityHeaders(await env.ASSETS.fetch(request));
+    if (method === 'GET' && env?.ASSETS && typeof env.ASSETS.fetch === 'function') {
+      return finalizeHead(await env.ASSETS.fetch(effectiveRequest));
     }
 
-    return jsonResponse({ error: 'Not found.', path }, 404);
+    return finalizeHead(jsonResponse({ error: 'Not found.', path }, 404));
   } catch (err) {
     if (err instanceof InputValidationError) {
       return jsonResponse(

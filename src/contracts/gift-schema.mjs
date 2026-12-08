@@ -39,8 +39,9 @@ export const SOLANA_CONSTANTS = Object.freeze({
     'https://solana-rpc.publicnode.com',
   ],
   DEVNET_RPCS: [
-    'https://api.zan.top/solana-devnet',
     'https://api.devnet.solana.com',
+    'https://solana-devnet.gateway.tatum.io',
+    'https://api.zan.top/solana-devnet',
     'https://solana-devnet.api.onfinality.io/public',
     'https://devnet.rpcpool.com',
   ],

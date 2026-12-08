@@ -164,46 +164,57 @@ function buildRpcCandidates(rpcUrl) {
   return out;
 }
 
+let _devnetBlockhashCache = null;
+
 async function devnetJsonRpc(method, params, rpcUrl) {
   const candidates = buildRpcCandidates(rpcUrl);
   let lastError = null;
+  const maxRounds = method === 'getLatestBlockhash' ? 2 : 1;
 
-  for (const url of candidates) {
-    try {
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          accept: 'application/json',
-          'user-agent': 'SliceDrop/1.0 (+https://slicedrop.quiet-ledger-27a12e8884b5.workers.dev)',
-        },
-        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
-        signal: AbortSignal.timeout(10000),
-      });
-      if (!res.ok) {
-        lastError = new Error(`Devnet RPC ${url} HTTP ${res.status}`);
-        continue;
+  for (let round = 0; round < maxRounds; round++) {
+    if (round > 0) {
+      await new Promise((r) => setTimeout(r, 400));
+    }
+    for (const url of candidates) {
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            accept: 'application/json',
+          },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+          signal: AbortSignal.timeout(7000),
+        });
+        if (!res.ok) {
+          lastError = new Error(`Devnet RPC ${url} HTTP ${res.status}`);
+          continue;
+        }
+        const data = await res.json();
+        // For blockhash lookups, retry next candidate if RPC returned JSON-RPC rate-limit/block error
+        if (method === 'getLatestBlockhash' && !data?.result?.value?.blockhash) {
+          lastError = new Error(
+            `Devnet RPC ${url} ${method} error: ${data?.error?.message || 'missing blockhash'}`
+          );
+          continue;
+        }
+        return { data, rpcUrl: url };
+      } catch (err) {
+        lastError = err;
       }
-      const data = await res.json();
-      // For blockhash lookups, retry next candidate if RPC returned JSON-RPC rate-limit/block error
-      if (method === 'getLatestBlockhash' && !data?.result?.value?.blockhash) {
-        lastError = new Error(
-          `Devnet RPC ${url} ${method} error: ${data?.error?.message || 'missing blockhash'}`
-        );
-        continue;
-      }
-      return { data, rpcUrl: url };
-    } catch (err) {
-      lastError = err;
     }
   }
   throw lastError || new Error(`All Devnet RPC endpoints failed for ${method}`);
 }
 
 /**
- * Fetches live Solana Devnet latest blockhash metadata.
+ * Fetches live Solana Devnet latest blockhash metadata (20s cache prevents burst 429s).
  */
 export async function getDevnetBlockhashInfo(rpcUrl) {
+  const now = Date.now();
+  if (_devnetBlockhashCache && now - _devnetBlockhashCache.fetchedAtMs < 20000) {
+    return _devnetBlockhashCache.value;
+  }
   const { data, rpcUrl: usedRpcUrl } = await devnetJsonRpc(
     'getLatestBlockhash',
     [{ commitment: 'confirmed' }],
@@ -214,11 +225,13 @@ export async function getDevnetBlockhashInfo(rpcUrl) {
     const detail = data?.error?.message || 'Missing blockhash in Devnet RPC response';
     throw new Error(`getLatestBlockhash failed: ${detail}`);
   }
-  return {
+  const value = {
     blockhash,
     lastValidBlockHeight: data?.result?.value?.lastValidBlockHeight ?? null,
     rpcUrl: usedRpcUrl,
   };
+  _devnetBlockhashCache = { fetchedAtMs: now, value };
+  return value;
 }
 
 /**

@@ -22,7 +22,7 @@
     "COINGECKO_TIER": "auto",
     "SOLANA_MAINNET_RPC": "https://solana-rpc.publicnode.com",
     "SOLANA_MAINNET_TOKEN_RPC": "https://api.mainnet-beta.solana.com",
-    "SOLANA_DEVNET_RPC": "https://api.zan.top/solana-devnet",
+    "SOLANA_DEVNET_RPC": "https://api.devnet.solana.com",
     "PUBLIC_BASE_URL": "https://slicedrop.quiet-ledger-27a12e8884b5.workers.dev"
   }
 }
