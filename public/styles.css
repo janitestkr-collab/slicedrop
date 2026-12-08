@@ -961,6 +961,8 @@ input:disabled {
   color: #991b1b;
   font-size: 12.5px;
   font-weight: 500;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .hero-cta {
