@@ -164,7 +164,7 @@
                           stroke-linecap="round"
                           stroke-linejoin="round"
                         />
-                        <circle id="sparkline-dot" cx="-10" cy="-10" r="3" fill="#FFFFFF" />
+                        <circle id="sparkline-dot" cx="0" cy="0" r="3" fill="#FFFFFF" display="none" />
                       </svg>
                     </div>
                     <p class="foil-story-line" id="card-story-line">Live market trend loading…</p>
@@ -259,7 +259,7 @@
                 type="text"
                 id="gift-note-input"
                 maxlength="120"
-                placeholder="Happy birthday! A real slice of Nvidia."
+                placeholder="Happy birthday! Real Nvidia."
                 autocomplete="off"
               />
             </label>
@@ -475,7 +475,7 @@
                         stroke-linecap="round"
                         stroke-linejoin="round"
                       />
-                      <circle id="rev-sparkline-dot" cx="-10" cy="-10" r="3" fill="#FFFFFF" />
+                      <circle id="rev-sparkline-dot" cx="0" cy="0" r="3" fill="#FFFFFF" display="none" />
                     </svg>
                   </div>
                   <p class="foil-story-line" id="rev-story-line">Live market price tracked via CoinGecko</p>
@@ -501,11 +501,8 @@
             <!-- Live Market Insight Line -->
             <p class="revealed-insight" id="rev-insight-line"></p>
 
-            <!-- Recipient Actions -->
-            <div class="wrapped-actions-grid">
-              <button type="button" class="secondary-action-btn" id="rev-download-png-btn">
-                Download 1200×630 PNG
-              </button>
+            <!-- Recipient Actions (Primary Claim CTA stacked above Download PNG on mobile) -->
+            <div class="wrapped-actions-grid unwrap-actions-grid">
               <a
                 href="#"
                 target="_blank"
@@ -515,6 +512,9 @@
               >
                 Claim Gift (Solana Blink) ↗
               </a>
+              <button type="button" class="secondary-action-btn" id="rev-download-png-btn">
+                Download 1200×630 PNG
+              </button>
             </div>
 
             <div class="utility-links-row">
@@ -612,7 +612,15 @@
             <dl class="tech-grid" id="receipt-tech-grid">
               <div class="tech-row">
                 <dt>Asset Mint</dt>
-                <dd class="mono-val" id="tech-mint">-</dd>
+                <dd>
+                  <button
+                    type="button"
+                    class="mono-val mono-copy-btn"
+                    id="tech-mint"
+                    title="Click to copy full asset mint"
+                    aria-label="Copy asset mint"
+                  >-</button>
+                </dd>
               </div>
               <div class="tech-row">
                 <dt>Mainnet Swap Simulation</dt>
@@ -623,7 +631,7 @@
                 <dd id="tech-route">-</dd>
               </div>
               <div class="tech-row">
-                <dt>Devnet Ed25519 Receipt</dt>
+                <dt>Ed25519 Receipt</dt>
                 <dd id="tech-devnet-status">Signed on Wrap</dd>
               </div>
             </dl>

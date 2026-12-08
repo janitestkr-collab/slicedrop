@@ -1047,6 +1047,30 @@ export function createCoinGeckoClient(env = {}) {
       }
     }
 
+    // 1b. CoinGecko Analyst market_chart for dynamic Safe Pick coin when key present
+    if (useAnalyst && !analystDisabledForSession && card?.coingeckoId && card?.category !== 'rwa') {
+      const chartDays = Math.min(90, Math.max(7, Math.round(Number(days) || 30)));
+      const analystCoinRes = await callAnalyst(
+        `/coins/${encodeURIComponent(card.coingeckoId)}/market_chart?vs_currency=usd&days=${chartDays}`,
+        {
+          cacheKey: `cg-pro-chart:${card.coingeckoId}:${chartDays}`,
+          ttlSeconds: 120,
+          forceRefresh,
+        }
+      );
+      if (analystCoinRes.provenance) localProv.push(analystCoinRes.provenance);
+      const prices = Array.isArray(analystCoinRes.data?.prices) ? analystCoinRes.data.prices : [];
+      if (prices.length >= 2) {
+        const summary = buildChartSummary(
+          prices.map(([ts, price]) => ({ tsMs: Number(ts), price: Number(price) })),
+          'coingecko-analyst-market-chart'
+        );
+        if (summary) {
+          return { ...summary, tier: 'coingecko-analyst', provenance: localProv };
+        }
+      }
+    }
+
     const cachedMarket = card?.coingeckoId ? prefetchedMarkets?.[card.coingeckoId] : null;
     const hasPrefetchedSparkline = Boolean(
       cachedMarket &&

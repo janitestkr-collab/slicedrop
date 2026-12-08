@@ -507,9 +507,10 @@ async function main() {
     assert.ok(s4.refPrice?.startsWith('$'), `Expected CoinGecko reference price, got ${s4.refPrice}`);
     assert.ok(s4.execPrice?.startsWith('$'), `Expected DEX execution price, got ${s4.execPrice}`);
     assert.equal(s4.sheetText.includes('SIGNED_VERIFIED_AWAITING_FAUCET'), false, 'Raw developer enum must never leak into Receipt');
+    assert.equal(s4.sheetText.includes('Awaiting Faucet'), false, 'Loud "Awaiting Faucet" copy must not appear in Receipt');
     assert.ok(
-      s4.devnetStatus?.includes('Devnet Ready') || s4.devnetStatus?.includes('Confirmed on Devnet'),
-      `Expected calm human Devnet status, got: ${s4.devnetStatus}`
+      s4.devnetStatus?.includes('Ed25519 Signed & Verified') || s4.devnetStatus?.includes('Confirmed on Devnet'),
+      `Expected calm human Ed25519 status, got: ${s4.devnetStatus}`
     );
     assert.ok(
       s4.simStatus?.includes('Verified PASS'),

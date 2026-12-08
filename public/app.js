@@ -82,19 +82,26 @@ function writeSessionCgCache(payload) {
   }
 }
 
-async function fetchBrowserCoinGeckoLive({ needFx = false } = {}) {
-  const cached = readSessionCgCache();
-  if (cached && (!needFx || cached.fxLive)) {
-    return cached;
-  }
-
-  const marketIds = [
+async function fetchBrowserCoinGeckoLive({ needFx = false, extraIds = [] } = {}) {
+  const baseMarketIds = [
     'nvidia-xstock',
     'gold-xstock',
     'tesla-xstock',
     'apple-xstock',
     'jupiter-exchange-solana',
   ];
+  const marketIds = [
+    ...new Set([
+      ...baseMarketIds,
+      ...extraIds.map((id) => String(id || '').trim()).filter(Boolean),
+    ]),
+  ];
+
+  const cached = readSessionCgCache();
+  const hasAllMarkets = marketIds.every((id) => Boolean(cached?.marketsById?.[id]));
+  if (cached && (!needFx || cached.fxLive) && hasAllMarkets) {
+    return cached;
+  }
 
   // Fetch /coins/markets first (single request delivers all 5 prices, 24h changes & 7d sparklines)
   const marketsRes = await fetch(
@@ -291,7 +298,10 @@ async function enrichCatalogIfNeeded(data) {
   const needsFx = !data.fx?.live;
   if (!needsSpark && !needsRef && !needsFx) return data;
 
-  const liveCg = await fetchBrowserCoinGeckoLive({ needFx: needsFx });
+  const extraIds = (data.cards || [])
+    .map((c) => c?.coingeckoId || c?.referenceCoinId)
+    .filter(Boolean);
+  const liveCg = await fetchBrowserCoinGeckoLive({ needFx: needsFx, extraIds });
   if (!liveCg) return data;
 
   const enrichedCards = (data.cards || []).map((card) => {
@@ -628,6 +638,149 @@ function shieldColorClass(fairPrice) {
   return 'shield-green';
 }
 
+const HUMAN_ASSET_MAP = {
+  WETH: { humanName: 'Ethereum', ticker: 'WETH' },
+  ETH: { humanName: 'Ethereum', ticker: 'ETH' },
+  WBTC: { humanName: 'Bitcoin', ticker: 'WBTC' },
+  CBBTC: { humanName: 'Bitcoin', ticker: 'cbBTC' },
+  BTC: { humanName: 'Bitcoin', ticker: 'BTC' },
+  WSOL: { humanName: 'Solana', ticker: 'WSOL' },
+  SOL: { humanName: 'Solana', ticker: 'SOL' },
+  MSOL: { humanName: 'Marinade Solana', ticker: 'mSOL' },
+  JITOSOL: { humanName: 'Jito Solana', ticker: 'jitoSOL' },
+  JUP: { humanName: 'Jupiter', ticker: 'JUP' },
+  RAY: { humanName: 'Raydium', ticker: 'RAY' },
+  ORCA: { humanName: 'Orca', ticker: 'ORCA' },
+  PYTH: { humanName: 'Pyth Network', ticker: 'PYTH' },
+  RENDER: { humanName: 'Render', ticker: 'RENDER' },
+  HNT: { humanName: 'Helium', ticker: 'HNT' },
+  ZEC: { humanName: 'Zcash', ticker: 'ZEC' },
+  LINK: { humanName: 'Chainlink', ticker: 'LINK' },
+};
+
+function resolveHumanAsset(card) {
+  const symbol = String(card?.symbol || '').trim();
+  const upper = symbol.toUpperCase();
+  if (HUMAN_ASSET_MAP[upper]) {
+    return HUMAN_ASSET_MAP[upper];
+  }
+  const rawName = String(card?.tokenName || '').trim();
+  if (rawName) {
+    const cleaned = rawName
+      .replace(/\s*\((?:Wormhole|Portal|Allbridge|Wrapped)\)\s*/gi, '')
+      .replace(/^Wrapped\s+/i, '')
+      .trim();
+    if (cleaned) {
+      return { humanName: cleaned, ticker: symbol };
+    }
+  }
+  return { humanName: symbol || 'Vetted Asset', ticker: symbol };
+}
+
+function formatCardDisplay(card) {
+  if (!card) {
+    return {
+      title: 'Nvidia',
+      subtitle: '',
+      receiptHeading: 'Asset · Live comparison',
+      pillLabel: 'Asset',
+      humanName: 'Nvidia',
+    };
+  }
+  const cardId = card.id || card.cardId;
+  const symbol = String(card.symbol || '').trim();
+  const rawBrand = String(card.brandName || 'Asset').trim();
+
+  if (cardId === 'safe-pick' || rawBrand.startsWith('Safe Pick')) {
+    const { humanName, ticker } = resolveHumanAsset(card);
+    const rawSub = String(card.subtitle || '').trim();
+    const depthMatch = rawSub.match(/(\$[\d.,]+[KMBkmb]?)\s*(?:market\s+)?depth/i);
+    const subtitle = depthMatch
+      ? `${humanName} · ${depthMatch[1]} depth`
+      : `${humanName} · Vetted pick`;
+    const assetDetail =
+      ticker && humanName.toLowerCase() !== ticker.toLowerCase()
+        ? `${humanName} (${ticker})`
+        : humanName || ticker;
+    return {
+      title: 'Safe Pick',
+      subtitle,
+      receiptHeading: `Safe Pick · ${assetDetail} · Live comparison`,
+      pillLabel: 'Safe Pick',
+      humanName,
+    };
+  }
+
+  const alreadyHasSym =
+    symbol &&
+    (rawBrand.toLowerCase().includes(`(${symbol.toLowerCase()})`) ||
+      rawBrand.toLowerCase().endsWith(`· ${symbol.toLowerCase()}`));
+  const receiptHeading =
+    symbol && !alreadyHasSym
+      ? `${rawBrand} (${symbol}) · Live comparison`
+      : `${rawBrand} · Live comparison`;
+
+  return {
+    title: rawBrand,
+    subtitle: String(card.subtitle || '').trim(),
+    receiptHeading,
+    pillLabel: rawBrand,
+    humanName: rawBrand,
+  };
+}
+
+function formatMiddleEllipsis(value, head = 8, tail = 6) {
+  const s = String(value || '').trim();
+  if (!s || s.length <= head + tail + 2) return s || '—';
+  return `${s.slice(0, head)}…${s.slice(-tail)}`;
+}
+
+function createCopyIconSvg() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.classList.add('mono-copy-icon');
+  const back = document.createElementNS(ns, 'rect');
+  back.setAttribute('x', '5.5');
+  back.setAttribute('y', '2.5');
+  back.setAttribute('width', '8');
+  back.setAttribute('height', '9');
+  back.setAttribute('rx', '1.5');
+  back.setAttribute('stroke', 'currentColor');
+  back.setAttribute('stroke-width', '1.4');
+  const front = document.createElementNS(ns, 'path');
+  front.setAttribute('d', 'M3.5 5.5H3a1.5 1.5 0 0 0-1.5 1.5v5.5A1.5 1.5 0 0 0 3 14h5.5A1.5 1.5 0 0 0 10 12.5V12');
+  front.setAttribute('stroke', 'currentColor');
+  front.setAttribute('stroke-width', '1.4');
+  front.setAttribute('stroke-linecap', 'round');
+  svg.append(back, front);
+  return svg;
+}
+
+function setMintCopyButtonContent(btnEl, fullMint, copied = false) {
+  if (!btnEl) return;
+  btnEl.textContent = '';
+  if (!fullMint) {
+    btnEl.textContent = '—';
+    btnEl.disabled = true;
+    btnEl.removeAttribute('data-full-mint');
+    btnEl.title = 'Asset mint unavailable';
+    return;
+  }
+  btnEl.disabled = false;
+  btnEl.dataset.fullMint = fullMint;
+  btnEl.title = `Copy full mint: ${fullMint}`;
+  btnEl.setAttribute('aria-label', copied ? 'Asset mint copied' : `Copy asset mint ${fullMint}`);
+  const label = document.createElement('span');
+  label.textContent = copied ? 'Copied ✓' : formatMiddleEllipsis(fullMint);
+  btnEl.append(label);
+  if (!copied) {
+    btnEl.append(createCopyIconSvg());
+  }
+}
+
 function renderSvgSparkline(points, lineEl, areaEl, dotEl = null) {
   if (!lineEl || !areaEl) return;
   const clean = Array.isArray(points)
@@ -637,8 +790,8 @@ function renderSvgSparkline(points, lineEl, areaEl, dotEl = null) {
     lineEl.setAttribute('d', '');
     areaEl.setAttribute('d', '');
     if (dotEl) {
-      dotEl.setAttribute('cx', '-10');
-      dotEl.setAttribute('cy', '-10');
+      dotEl.style.display = 'none';
+      dotEl.setAttribute('display', 'none');
     }
     return;
   }
@@ -664,6 +817,8 @@ function renderSvgSparkline(points, lineEl, areaEl, dotEl = null) {
   lineEl.setAttribute('d', lineD);
   areaEl.setAttribute('d', areaD);
   if (dotEl) {
+    dotEl.style.display = '';
+    dotEl.removeAttribute('display');
     dotEl.setAttribute('cx', lastCoord[0]);
     dotEl.setAttribute('cy', lastCoord[1]);
   }
@@ -750,8 +905,9 @@ function renderActiveCard({ animateSwap = false, animateOdometer = false } = {})
     foilEl.classList.add('is-switching');
   }
 
-  $('card-brand-name').textContent = card.brandName || 'Nvidia';
-  $('card-brand-sub').textContent = card.subtitle || '';
+  const display = formatCardDisplay(card);
+  $('card-brand-name').textContent = display.title;
+  $('card-brand-sub').textContent = display.subtitle;
 
   const shieldEl = $('card-shield-pill');
   shieldEl.className = `shield-pill ${shieldColorClass(card.fairPrice)}`;
@@ -780,7 +936,7 @@ function renderActiveCard({ animateSwap = false, animateOdometer = false } = {})
   if (card.fairPrice?.status === 'MARKUP_WARNING' && card.fairPrice?.recommendedAlternativeCardId) {
     const altId = card.fairPrice.recommendedAlternativeCardId;
     const altCard = state.cards.find((c) => c.id === altId);
-    const altName = altCard?.brandName || (altId === 'gold' ? 'Gold' : 'Safe Pick');
+    const altName = altCard ? formatCardDisplay(altCard).title : altId === 'gold' ? 'Gold' : 'Safe Pick';
     $('markup-switch-copy').textContent = card.fairPrice.isWeekend
       ? 'Stock markets are closed: higher price right now.'
       : 'Price is elevated right now.';
@@ -800,7 +956,7 @@ function renderActiveCard({ animateSwap = false, animateOdometer = false } = {})
     pill.setAttribute('aria-selected', isActive ? 'true' : 'false');
     const matching = state.cards.find((c) => c.id === pill.dataset.cardId);
     if (matching) {
-      pill.textContent = matching.brandName;
+      pill.textContent = formatCardDisplay(matching).pillLabel;
     }
   });
 }
@@ -1111,9 +1267,10 @@ function renderReceiptSheet() {
     explanation: 'Live execution price matches the CoinGecko market reference.',
   };
 
-  const brandName = card?.brandName || gift?.brandName || 'Asset';
+  const mergedCard = { ...(gift || {}), ...(card || {}), id: card?.id || gift?.cardId || card?.cardId };
+  const display = formatCardDisplay(mergedCard);
   const symbol = card?.symbol || gift?.symbol || '';
-  $('receipt-card-label').textContent = symbol ? `${brandName} (${symbol}) · Live comparison` : brandName;
+  $('receipt-card-label').textContent = display.receiptHeading;
 
   const statusBadge = $('receipt-status-badge');
   statusBadge.textContent = fairPrice.shortLabel || 'Fair Price Now';
@@ -1154,14 +1311,18 @@ function renderReceiptSheet() {
     $('simulate-weekend-toggle').checked = Boolean(state.simulateWeekend);
   }
 
-  // Insight text
-  $('receipt-insight-text').textContent =
+  // Insight text (humanize any Safe Pick ticker prefix)
+  const rawInsight =
     card?.insight ||
     state.unwrapPayload?.insightLine ||
     'Live market price verified via CoinGecko.';
+  $('receipt-insight-text').textContent =
+    (mergedCard.id === 'safe-pick' && symbol && display.humanName)
+      ? rawInsight.replace(new RegExp(`Safe Pick\\s*·\\s*${symbol}`, 'gi'), `Safe Pick · ${display.humanName}`)
+      : rawInsight;
 
-  // Technical verification block
-  $('tech-mint').textContent = card?.mint || gift?.mint || '—';
+  // Technical verification block (middle-ellipsized click-to-copy mint at >=12px)
+  setMintCopyButtonContent($('tech-mint'), card?.mint || gift?.mint || '');
 
   const routeLabels =
     (simQuote?.routeLabels?.length ? simQuote.routeLabels : null) ||
@@ -1207,9 +1368,14 @@ function renderReceiptSheet() {
       link.textContent = `Confirmed on Devnet (${shortSig}) · Solscan ↗`;
       devnetEl.appendChild(link);
     } else if (devnetReceipt.signatureVerified) {
-      devnetEl.textContent = 'Ed25519 Signed & Verified · Devnet Ready (Awaiting Faucet)';
+      const primary = document.createElement('span');
+      primary.textContent = 'Ed25519 Signed & Verified';
+      const subtle = document.createElement('span');
+      subtle.className = 'tech-subnote';
+      subtle.textContent = ' · Devnet optional';
+      devnetEl.append(primary, subtle);
     } else {
-      devnetEl.textContent = 'Ed25519 Signed · Devnet Ready (Awaiting Faucet)';
+      devnetEl.textContent = 'Ed25519 Signed';
     }
   } else {
     devnetEl.textContent = 'Signed on Wrap';
@@ -1488,11 +1654,12 @@ async function handleWrapAndDrop() {
     const gift = dropRes.gift;
     const effectiveFairPrice =
       gift.fairPrice?.dataAvailable ? gift.fairPrice : card.fairPrice || gift.fairPrice;
+    const display = formatCardDisplay({ ...card, ...gift, id: gift.cardId || card.id });
     const pngState = {
       giftId: gift.id,
       cardId: gift.cardId,
-      brandName: gift.brandName,
-      subtitle: gift.subtitle,
+      brandName: display.title,
+      subtitle: display.subtitle,
       foilTheme: gift.foilTheme,
       amountUsd: gift.amountUsd,
       currency: gift.currency || state.currency,
@@ -1536,7 +1703,8 @@ function renderWrappedView(dropRes, buildSwapRes, renderedPng) {
   const shareUrl = dropRes.shareUrl || `${window.location.origin}/g/${encodeURIComponent(gift.id)}`;
   const dialToUrl = dropRes.dialToUrl || `https://dial.to/?action=${encodeURIComponent(`solana-action:${dropRes.blinkUrl}`)}`;
 
-  $('wrapped-subtitle').textContent = `${gift.displayAmount || formatMoney(gift.amountUsd)} ${gift.brandName} gift card · Ready to share`;
+  const wrappedDisplay = formatCardDisplay({ ...gift, id: gift.cardId });
+  $('wrapped-subtitle').textContent = `${gift.displayAmount || formatMoney(gift.amountUsd)} ${wrappedDisplay.title} gift card · Ready to share`;
   $('wrapped-png-preview').src = renderedPng.dataUrl;
   $('wrapped-png-preview').dataset.giftId = gift.id;
   $('wrapped-png-preview').dataset.pngBytes = String(renderedPng.approxBytes);
@@ -1605,9 +1773,10 @@ async function loadUnwrapView(giftId) {
 
     const recipient = gift.recipientName || 'You';
     const sender = gift.senderName || 'A friend';
+    const sealedDisplay = formatCardDisplay({ ...gift, ...(liveCard || {}), id: gift.cardId || liveCard?.id });
     $('sealed-meta-line').textContent = `For ${recipient} · From ${sender}`;
-    $('sealed-heading').textContent = `${gift.displayAmount || formatMoney(gift.amountUsd, gift.currency || 'USD')} ${gift.brandName}`;
-    $('sealed-sub').textContent = `${gift.subtitle || 'Real-asset gift slice'} · Fair-Price Shield`;
+    $('sealed-heading').textContent = `${gift.displayAmount || formatMoney(gift.amountUsd, gift.currency || 'USD')} ${sealedDisplay.title}`;
+    $('sealed-sub').textContent = `${sealedDisplay.subtitle || 'Real-asset gift slice'} · Fair-Price Shield`;
 
     populateRevealedGift(payload);
 
@@ -1621,9 +1790,10 @@ async function loadUnwrapView(giftId) {
 function populateRevealedGift(payload) {
   const { gift, liveCard, currentValueUsd, valueChangePct, insightLine, dialToUrl } = payload;
   const sender = gift.senderName || 'A friend';
+  const revDisplay = formatCardDisplay({ ...gift, ...(liveCard || {}), id: gift.cardId || liveCard?.id });
   $('revealed-from-line').textContent = `From ${sender}`;
-  $('rev-brand-name').textContent = gift.brandName || liveCard?.brandName || 'Nvidia';
-  $('rev-brand-sub').textContent = gift.subtitle || liveCard?.subtitle || '';
+  $('rev-brand-name').textContent = revDisplay.title;
+  $('rev-brand-sub').textContent = revDisplay.subtitle;
 
   const fairPrice = liveCard?.fairPrice || gift.fairPrice;
   const shieldEl = $('rev-shield-pill');
@@ -1642,8 +1812,23 @@ function populateRevealedGift(payload) {
 
   $('rev-live-value').textContent = `$${Number(currentValueUsd ?? gift.amountUsd ?? 10).toFixed(2)}`;
   const pct = Number(valueChangePct || 0);
-  $('rev-value-delta').textContent =
-    Math.abs(pct) < 0.01 ? 'Live value' : `${formatSignedPct(pct)} since wrapped`;
+  const deltaEl = $('rev-value-delta');
+  deltaEl.classList.remove('is-negative', 'is-neutral');
+  deltaEl.textContent = '';
+  if (Math.abs(pct) < 0.01) {
+    deltaEl.textContent = 'Live value';
+    deltaEl.classList.add('is-neutral');
+  } else {
+    deltaEl.append(document.createTextNode(formatSignedPct(pct)));
+    const longSuffix = document.createElement('span');
+    longSuffix.className = 'rev-delta-long';
+    longSuffix.textContent = ' since wrapped';
+    const shortSuffix = document.createElement('span');
+    shortSuffix.className = 'rev-delta-short';
+    shortSuffix.textContent = ' live';
+    deltaEl.append(longSuffix, shortSuffix);
+    if (pct < 0) deltaEl.classList.add('is-negative');
+  }
   $('rev-gift-id').textContent = `#${gift.id}`;
 
   $('rev-note-text').textContent = `“${gift.note || 'A real slice of the market, wrapped for you.'}”`;
@@ -1859,17 +2044,43 @@ function wireEvents() {
     $('create-view').hidden = false;
   });
 
+  // Click-to-copy Asset Mint button inside Fair-Price Receipt sheet
+  $('tech-mint').addEventListener('click', async () => {
+    const btn = $('tech-mint');
+    const fullMint = btn?.dataset?.fullMint || '';
+    if (!fullMint) return;
+    try {
+      await navigator.clipboard.writeText(fullMint);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = fullMint;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    setMintCopyButtonContent(btn, fullMint, true);
+    setTimeout(() => {
+      if (btn.dataset.fullMint === fullMint) {
+        setMintCopyButtonContent(btn, fullMint, false);
+      }
+    }, 1600);
+  });
+
   // Unwrap view actions
   $('peel-unwrap-btn').addEventListener('click', handlePeelUnwrap);
   $('rev-receipt-btn').addEventListener('click', () => openSheet('receipt-sheet'));
   $('rev-download-png-btn').addEventListener('click', () => {
     if (!state.unwrapPayload) return;
     const { gift, liveCard, currentValueUsd } = state.unwrapPayload;
+    const revDisplay = formatCardDisplay({ ...gift, ...(liveCard || {}), id: gift.cardId || liveCard?.id });
     downloadGiftCardPng({
       giftId: gift.id,
       cardId: gift.cardId,
-      brandName: gift.brandName,
-      subtitle: gift.subtitle,
+      brandName: revDisplay.title,
+      subtitle: revDisplay.subtitle,
       foilTheme: gift.foilTheme || liveCard?.foilTheme,
       amountUsd: gift.amountUsd,
       currency: 'USD',

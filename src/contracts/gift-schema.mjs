@@ -69,7 +69,7 @@ export const CANONICAL_GIFT_CARDS = Object.freeze([
     accentHex: '#10B981',
     isProtectedInvestment: true,
     weekendSafeAlternative: false,
-    defaultNote: 'Happy birthday! A real slice of Nvidia.',
+    defaultNote: 'Happy birthday! Real Nvidia.',
   }),
   Object.freeze({
     id: 'gold',
@@ -88,7 +88,7 @@ export const CANONICAL_GIFT_CARDS = Object.freeze([
     accentHex: '#C99B3B',
     isProtectedInvestment: true,
     weekendSafeAlternative: true,
-    defaultNote: 'Wishing you golden moments — real gold.',
+    defaultNote: 'Golden wishes, real gold!',
   }),
   Object.freeze({
     id: 'tsla',
@@ -107,7 +107,7 @@ export const CANONICAL_GIFT_CARDS = Object.freeze([
     accentHex: '#DC2626',
     isProtectedInvestment: true,
     weekendSafeAlternative: false,
-    defaultNote: 'Fuel for your next big ride — a slice of Tesla.',
+    defaultNote: 'For your next ride in Tesla!',
   }),
   Object.freeze({
     id: 'aapl',
@@ -126,7 +126,7 @@ export const CANONICAL_GIFT_CARDS = Object.freeze([
     accentHex: '#475569',
     isProtectedInvestment: true,
     weekendSafeAlternative: false,
-    defaultNote: 'A timeless piece of Apple, wrapped just for you.',
+    defaultNote: 'A timeless slice of Apple!',
   }),
   Object.freeze({
     id: 'safe-pick',
@@ -145,7 +145,7 @@ export const CANONICAL_GIFT_CARDS = Object.freeze([
     accentHex: '#6366F1',
     isProtectedInvestment: false,
     weekendSafeAlternative: false,
-    defaultNote: 'A vetted Safe Pick screened for deep liquidity.',
+    defaultNote: 'A vetted Safe Pick for you!',
   }),
 ]);
 
