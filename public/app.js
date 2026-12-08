@@ -782,10 +782,10 @@ function renderActiveCard({ animateSwap = false, animateOdometer = false } = {})
     const altCard = state.cards.find((c) => c.id === altId);
     const altName = altCard?.brandName || (altId === 'gold' ? 'Gold' : 'Safe Pick');
     $('markup-switch-copy').textContent = card.fairPrice.isWeekend
-      ? 'Stock markets are closed — higher price right now.'
+      ? 'Stock markets are closed: higher price right now.'
       : 'Price is elevated right now.';
     const btn = $('markup-switch-btn');
-    btn.textContent = `Switch to ${altName} (Fair Price) →`;
+    btn.textContent = `Switch to ${altName} (Fair Price)`;
     btn.dataset.altCardId = altId;
     markupBar.hidden = false;
   } else {
@@ -1199,7 +1199,7 @@ function renderReceiptSheet() {
     if (devnetReceipt.signature) {
       devnetEl.title = `Ed25519 Signature: ${devnetReceipt.signature}`;
     }
-    if (devnetReceipt.broadcast && devnetReceipt.solscanUrl) {
+    if (devnetReceipt.broadcast && typeof devnetReceipt.solscanUrl === 'string' && /^https:\/\/solscan\.io\//i.test(devnetReceipt.solscanUrl)) {
       const link = document.createElement('a');
       link.href = devnetReceipt.solscanUrl;
       link.target = '_blank';
@@ -1648,7 +1648,8 @@ function populateRevealedGift(payload) {
 
   $('rev-note-text').textContent = `“${gift.note || 'A real slice of the market, wrapped for you.'}”`;
   $('rev-insight-line').textContent = insightLine || '';
-  $('rev-dialto-link').href = dialToUrl || '#';
+  $('rev-dialto-link').href =
+    typeof dialToUrl === 'string' && /^https:\/\//i.test(dialToUrl) ? dialToUrl : '#';
 }
 
 function handlePeelUnwrap() {
@@ -1936,7 +1937,7 @@ async function init() {
   try {
     await fetchCatalog({ animateOdometer: false });
   } catch (err) {
-    showStudioError('Live market feed is momentarily slow — please refresh in a moment.');
+    showStudioError('Live market feed is momentarily slow. Please refresh in a moment.');
   }
 }
 

@@ -4,17 +4,17 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#F7F6F2" />
-    <title>SliceDrop — Gift a Real Piece of Nvidia, Gold, Tesla &amp; Apple</title>
+    <title>SliceDrop: Gift a Real Piece of Nvidia, Gold, Tesla &amp; Apple</title>
     <meta
       name="description"
-      content="Send $5–$25 pieces of Nvidia, Gold, Tesla, and Apple as interactive metallic gift cards with Fair-Price Shield and 1-tap unwrap. Data powered by CoinGecko."
+      content="Send $5-$25 pieces of Nvidia, Gold, Tesla, and Apple as interactive metallic gift cards with Fair-Price Shield and 1-tap unwrap. Data powered by CoinGecko."
     />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="SliceDrop" />
-    <meta property="og:title" content="SliceDrop — Gift a Real Piece of Nvidia, Gold, Tesla &amp; Apple" />
+    <meta property="og:title" content="SliceDrop: Gift a Real Piece of Nvidia, Gold, Tesla &amp; Apple" />
     <meta
       property="og:description"
-      content="Wrap a $5–$25 real-asset gift card in 5 seconds with live Fair-Price Shield protection. Data powered by CoinGecko."
+      content="Wrap a $5-$25 real-asset gift card in 5 seconds with live Fair-Price Shield protection. Data powered by CoinGecko."
     />
     <meta property="og:image" content="https://slicedrop.quiet-ledger-27a12e8884b5.workers.dev/api/card-svg/nvda" />
     <meta property="og:image:width" content="1200" />
@@ -25,6 +25,43 @@
       type="image/svg+xml"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23111318'/%3E%3Cpolygon points='16,5 27,16 16,27 5,16' fill='%2310B981'/%3E%3Cpolygon points='16,10 22,16 16,22 10,16' fill='%23111318'/%3E%3C/svg%3E"
     />
+    <style>
+      /* Hallmark · scope: app · anti-slop interaction & overflow floor */
+      :root {
+        --hl-focus-ring: #111318;
+      }
+      html,
+      body {
+        overflow-x: clip;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      a:focus-visible,
+      .foil-card:focus-visible {
+        outline: 2px solid var(--hl-focus-ring);
+        outline-offset: 2px;
+      }
+      button:active:not(:disabled),
+      a:active {
+        transform: translateY(1px);
+      }
+      button:disabled,
+      input:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+      .markup-switch-btn,
+      .hero-cta,
+      .wallet-connect-inline-btn {
+        white-space: nowrap;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        button:active:not(:disabled),
+        a:active {
+          transform: none;
+        }
+      }
+    </style>
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
@@ -66,9 +103,9 @@
       <!-- Main Consumer Studio Container -->
       <main class="studio-main" id="studio-main">
         <!-- VIEW 1: 5-Second Gift Card Studio -->
-        <section class="studio-card" id="create-view" aria-label="Create Gift Card">
+        <section class="studio-panel" id="create-view" aria-label="Create Gift Card">
           <p class="studio-whisper" id="studio-whisper">
-            Gift $5–$25 of Nvidia, Gold, Tesla, or Apple — unwrap in 1 tap.
+            Gift $5-$25 of Nvidia, Gold, Tesla, or Apple, unwrapped in 1 tap.
           </p>
 
           <div class="card-stage-wrap">
@@ -157,10 +194,10 @@
             <!-- Weekend Markup Alternative Switch Chip (shown ONLY when MARKUP_WARNING) -->
             <div class="markup-switch-bar" id="markup-switch-bar" hidden>
               <span class="markup-switch-copy" id="markup-switch-copy">
-                Weekend market closed — higher price right now.
+                Weekend market closed: higher price right now.
               </span>
               <button type="button" class="markup-switch-btn" id="markup-switch-btn">
-                Switch to Gold (Fair Price) →
+                Switch to Gold (Fair Price)
               </button>
             </div>
 
@@ -269,7 +306,7 @@
         </section>
 
         <!-- VIEW 2: Gift Wrapped & Ready -->
-        <section class="studio-card wrapped-view" id="wrapped-view" hidden aria-label="Gift Wrapped and Ready">
+        <section class="studio-panel wrapped-view" id="wrapped-view" hidden aria-label="Gift Wrapped and Ready">
           <div class="wrapped-header">
             <div class="wrapped-check-circle" aria-hidden="true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
@@ -289,7 +326,7 @@
             <svg class="verify-summary-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M20 6L9 17l-5-5" />
             </svg>
-            <span id="verify-summary-text">Fair price verified · Route simulated · Receipt signed</span>
+            <span id="verify-summary-text">Fair price verified, route simulated, receipt signed</span>
           </div>
 
           <!-- Live 1200x630 Canvas Holographic Foil PNG Preview -->
@@ -297,6 +334,7 @@
             <img
               id="wrapped-png-preview"
               class="png-preview-img"
+              src="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201200%20630'%3E%3Crect%20width='1200'%20height='630'%20fill='%23111318'/%3E%3C/svg%3E"
               alt="1200 by 630 holographic foil gift card preview"
               width="1200"
               height="630"
@@ -322,7 +360,7 @@
               class="primary-action-link"
               id="open-unwrap-link"
             >
-              Open Unwrap Page →
+              Open Unwrap Page
             </a>
             <button type="button" class="secondary-action-btn" id="download-wrapped-png-btn">
               Download 1200×630 PNG
@@ -340,23 +378,23 @@
             >
               Share Blink (dial.to) ↗
             </a>
-            <span class="utility-sep" aria-hidden="true">·</span>
+            <span class="utility-sep" aria-hidden="true">/</span>
             <button type="button" class="utility-link" id="copy-blink-btn">
               Copy Blink
             </button>
-            <span class="utility-sep" aria-hidden="true">·</span>
+            <span class="utility-sep" aria-hidden="true">/</span>
             <button type="button" class="utility-link" id="wrapped-receipt-btn">
               Fair-Price Receipt ⓘ
             </button>
           </div>
 
           <button type="button" class="text-reset-btn" id="wrap-another-btn">
-            ← Wrap another gift
+            Wrap another gift
           </button>
         </section>
 
         <!-- VIEW 3: Recipient Unwrap View (/g/:id) -->
-        <section class="studio-card unwrap-view" id="unwrap-view" hidden aria-label="Unwrap Your Gift Card">
+        <section class="studio-panel unwrap-view" id="unwrap-view" hidden aria-label="Unwrap Your Gift Card">
           <!-- Loading / Not Found State -->
           <div class="unwrap-loading" id="unwrap-loading">
             <div class="seal-spinner dark"></div>
@@ -371,7 +409,6 @@
               <div class="sealed-flap-line" aria-hidden="true"></div>
 
               <div class="sealed-inner">
-                <span class="sealed-eyebrow" id="sealed-meta-line">For You · From A friend</span>
                 <div class="sealed-emblem" aria-hidden="true">
                   <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
                     <path d="M12 2L22 12L12 22L2 12L12 2Z" fill="currentColor" />
@@ -379,6 +416,7 @@
                   </svg>
                 </div>
                 <h1 class="sealed-heading" id="sealed-heading">A Gift Slice Awaits</h1>
+                <p class="sealed-from" id="sealed-meta-line">For You, from A friend</p>
                 <p class="sealed-sub" id="sealed-sub">Wrapped with Fair-Price Shield</p>
               </div>
             </div>
@@ -483,9 +521,9 @@
               <button type="button" class="utility-link" id="rev-receipt-btn">
                 Fair-Price Receipt ⓘ
               </button>
-              <span class="utility-sep" aria-hidden="true">·</span>
+              <span class="utility-sep" aria-hidden="true">/</span>
               <a href="/" class="utility-link" id="rev-create-own-link">
-                Wrap your own gift →
+                Wrap your own gift
               </a>
             </div>
           </div>
@@ -574,7 +612,7 @@
             <dl class="tech-grid" id="receipt-tech-grid">
               <div class="tech-row">
                 <dt>Asset Mint</dt>
-                <dd class="mono-val" id="tech-mint">—</dd>
+                <dd class="mono-val" id="tech-mint">-</dd>
               </div>
               <div class="tech-row">
                 <dt>Mainnet Swap Simulation</dt>
@@ -582,7 +620,7 @@
               </div>
               <div class="tech-row">
                 <dt>Liquidity &amp; Route</dt>
-                <dd id="tech-route">—</dd>
+                <dd id="tech-route">-</dd>
               </div>
               <div class="tech-row">
                 <dt>Devnet Ed25519 Receipt</dt>

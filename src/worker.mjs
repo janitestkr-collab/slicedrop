@@ -18,6 +18,24 @@ import {
 } from './routes/gift-api.mjs';
 import { handleActionsRequest } from './routes/actions.mjs';
 
+const SECURITY_HEADERS = Object.freeze({
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+});
+
+function withSecurityHeaders(response) {
+  if (!response) return response;
+  const headers = new Headers(response.headers);
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) {
+    if (!headers.has(k)) headers.set(k, v);
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 function escapeHtmlAttr(str) {
   return String(str ?? '')
     .replace(/&/g, '&amp;')
@@ -45,7 +63,7 @@ async function handleGiftSharePage(request, env, giftId) {
   const note = gift?.note || canonical?.defaultNote || 'A real slice of the market, wrapped just for you.';
   const encodedId = encodeURIComponent(giftId);
 
-  const ogTitle = `${senderName} sent you a $${amountStr} ${brandName} Gift Card — SliceDrop`;
+  const ogTitle = `${senderName} sent you a $${amountStr} ${brandName} Gift Card | SliceDrop`;
   const ogDescription = `“${note}” Unwrap in 1 tap with SliceDrop Fair-Price Shield. ${COINGECKO_ATTRIBUTION.text}.`;
   const ogImage = `${origin}/api/card-svg/${encodedId}`;
   const ogUrl = `${origin}/g/${encodedId}`;
@@ -88,6 +106,7 @@ async function handleGiftSharePage(request, env, giftId) {
           'Content-Type': 'text/html; charset=utf-8',
           'Cache-Control': 'no-cache',
           'X-Content-Type-Options': 'nosniff',
+          'Referrer-Policy': 'strict-origin-when-cross-origin',
         },
       });
     }
@@ -117,6 +136,7 @@ async function handleGiftSharePage(request, env, giftId) {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-cache',
       'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
     },
   });
 }
@@ -138,12 +158,12 @@ export async function handleRequest(request, env = {}, ctx = {}) {
 
     // Solana Actions / Blinks routes
     if (path === '/actions.json' || path === '/api/actions' || path.startsWith('/api/actions/')) {
-      return await handleActionsRequest(request, env, ctx);
+      return withSecurityHeaders(await handleActionsRequest(request, env, ctx));
     }
 
     // Core Gift API & SVG routes
     if (path === '/api' || path.startsWith('/api/')) {
-      return await handleGiftApiRequest(request, env, ctx);
+      return withSecurityHeaders(await handleGiftApiRequest(request, env, ctx));
     }
 
     // Dynamic OpenGraph Gift Share Page (/g/:id)
@@ -155,7 +175,7 @@ export async function handleRequest(request, env = {}, ctx = {}) {
 
     // Static assets (Cloudflare Workers Assets binding)
     if ((method === 'GET' || method === 'HEAD') && env?.ASSETS && typeof env.ASSETS.fetch === 'function') {
-      return await env.ASSETS.fetch(request);
+      return withSecurityHeaders(await env.ASSETS.fetch(request));
     }
 
     return jsonResponse({ error: 'Not found.', path }, 404);

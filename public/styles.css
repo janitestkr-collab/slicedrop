@@ -45,7 +45,7 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
+  overflow-x: clip;
   min-height: 100%;
 }
 
@@ -69,6 +69,12 @@ a:focus-visible,
 .foil-card:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
+}
+
+button:disabled,
+input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 [hidden] {
@@ -215,7 +221,7 @@ a:focus-visible,
   flex: 1 0 auto;
 }
 
-.studio-card {
+.studio-panel {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-studio);
@@ -988,7 +994,7 @@ a:focus-visible,
 
 .hero-cta:disabled {
   opacity: 0.72;
-  cursor: wait;
+  cursor: not-allowed;
 }
 
 /* ============================================================================
@@ -1283,12 +1289,11 @@ a:focus-visible,
   gap: 10px;
 }
 
-.sealed-eyebrow {
-  font-size: 12px;
+.sealed-from {
+  margin: 0;
+  font-size: 12.5px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  padding: 5px 12px;
+  padding: 4px 12px;
   border-radius: var(--radius-pill);
   background: rgba(9, 13, 22, 0.56);
   border: 1px solid rgba(255, 255, 255, 0.22);
@@ -2039,7 +2044,7 @@ a:focus-visible,
     margin-bottom: 10px;
   }
 
-  .studio-card {
+  .studio-panel {
     padding: 15px;
     border-radius: 24px;
   }

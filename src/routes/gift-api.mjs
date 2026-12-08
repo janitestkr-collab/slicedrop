@@ -42,6 +42,8 @@ export function jsonResponse(data, status = 200, extraHeaders = {}) {
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
       ...SOLANA_ACTIONS_CORS_HEADERS,
       ...extraHeaders,
     },

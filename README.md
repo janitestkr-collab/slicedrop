@@ -1,12 +1,17 @@
 # SliceDrop
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+
 **Gift a $5–$25 real piece of Nvidia, Gold, Tesla, or Apple in 5 seconds — with zero crypto jargon, CoinGecko Fair-Price Shield, Smart Spare Change, and 1-tap Solana Blink unwrap.**
 
 > **Live App:** https://slicedrop.quiet-ledger-27a12e8884b5.workers.dev  
+> **YouTube Demo:** https://youtu.be/9akz1bkAGxs  
 > **Live Unwrap Demo (`/g/:id`):** https://slicedrop.quiet-ledger-27a12e8884b5.workers.dev/g/sd_877hg5bp  
 > **Live Solana Blink Action:** https://slicedrop.quiet-ledger-27a12e8884b5.workers.dev/api/actions/gift/sd_877hg5bp  
 > **Inspect Blink on dial.to:** https://dial.to/?action=solana-action%3Ahttps%3A%2F%2Fslicedrop.quiet-ledger-27a12e8884b5.workers.dev%2Fapi%2Factions%2Fgift%2Fsd_877hg5bp  
 > **Market Data:** [Data powered by CoinGecko](https://www.coingecko.com/en/api)
+
+![Architecture](docs/architecture.svg)
 
 ---
 
