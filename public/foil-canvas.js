@@ -101,7 +101,7 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
 
 function wrapLines(ctx, text, maxWidth, maxLines = 2) {
   const words = String(text || '').trim().split(/\s+/).filter(Boolean);
-  if (!words.length) return ['A real piece of the market, wrapped just for you.'];
+  if (!words.length) return ['A little piece of the market to follow.'];
   const lines = [];
   let current = '';
 
@@ -346,17 +346,17 @@ export function renderGiftCardPngDataUrl(state = {}) {
 
   ctx.fillStyle = 'rgba(226, 232, 240, 0.68)';
   ctx.font = `600 14px ${sans}`;
-  ctx.fillText('REAL-ASSET GIFT CARD', lx + 190, ty + 21);
+  ctx.fillText('GIFT PREVIEW · NO TRANSFER', lx + 190, ty + 21);
 
   // 5. Top-Right Fair-Price Shield Pill
-  const shieldStatus = state.fairPrice?.status || 'FAIR';
+  const shieldStatus = state.fairPrice?.status || 'UNAVAILABLE';
   const shieldDot =
     shieldStatus === 'MARKUP_WARNING'
       ? '#FB923C'
       : shieldStatus === 'ELEVATED'
         ? '#FBBF24'
-        : '#34D399';
-  const shieldLabel = state.shieldLabel || state.fairPrice?.shortLabel || 'Fair Price Verified';
+        : shieldStatus === 'UNAVAILABLE' ? '#CBD5E1' : '#34D399';
+  const shieldLabel = state.shieldLabel || state.fairPrice?.shortLabel || 'Price pending';
 
   ctx.font = `700 15px ${sans}`;
   const pillTextW = ctx.measureText(shieldLabel).width;
@@ -448,7 +448,7 @@ export function renderGiftCardPngDataUrl(state = {}) {
 
   ctx.fillStyle = '#F8FAFC';
   ctx.font = `600 21px ${sans}`;
-  const lines = wrapLines(ctx, state.note || 'A real slice of the market, wrapped for you.', noteW - 56, 2);
+  const lines = wrapLines(ctx, state.note || 'A little piece of the market to follow.', noteW - 56, 2);
   ctx.fillText(`“${lines[0]}${lines.length === 1 ? '”' : ''}`, noteX + 26, noteY + 66);
   if (lines[1]) {
     ctx.fillStyle = 'rgba(241, 245, 249, 0.92)';

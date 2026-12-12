@@ -105,7 +105,7 @@
         <!-- VIEW 1: 5-Second Gift Card Studio -->
         <section class="studio-panel" id="create-view" aria-label="Create Gift Card">
           <p class="studio-whisper" id="studio-whisper">
-            Gift $5-$25 of Nvidia, Gold, Tesla, or Apple, unwrapped in 1 tap.
+            Pick a slice of Nvidia, Gold, Tesla or Apple.<br>Gift preview only. No money or shares move.
           </p>
 
           <div class="card-stage-wrap">
@@ -194,10 +194,10 @@
             <!-- Weekend Markup Alternative Switch Chip (shown ONLY when MARKUP_WARNING) -->
             <div class="markup-switch-bar" id="markup-switch-bar" hidden>
               <span class="markup-switch-copy" id="markup-switch-copy">
-                Weekend market closed: higher price right now.
+                This price is above market.
               </span>
               <button type="button" class="markup-switch-btn" id="markup-switch-btn">
-                Switch to Gold (Fair Price)
+                Compare Gold
               </button>
             </div>
 
@@ -299,9 +299,12 @@
           <!-- Inline feedback alert (only shown on validation/network error) -->
           <p class="inline-error" id="studio-error" role="alert" hidden></p>
 
+          <p id="price-feedback" class="price-feedback" role="status" aria-live="polite"></p>
+          <button type="button" id="retry-quote" class="retry-quote" hidden>Refresh prices</button>
+
           <!-- Hero CTA -->
-          <button type="button" class="hero-cta" id="wrap-drop-btn">
-            <span class="hero-cta-label" id="wrap-drop-label">Wrap &amp; Drop Gift Card</span>
+          <button type="button" class="hero-cta" id="wrap-drop-btn" disabled>
+            <span class="hero-cta-label" id="wrap-drop-label">Wrap a gift preview</span>
           </button>
         </section>
 
@@ -326,7 +329,7 @@
             <svg class="verify-summary-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M20 6L9 17l-5-5" />
             </svg>
-            <span id="verify-summary-text">Fair price verified, route simulated, receipt signed</span>
+            <span id="verify-summary-text">Checking receipt…</span>
           </div>
 
           <!-- Live 1200x630 Canvas Holographic Foil PNG Preview -->
@@ -398,7 +401,8 @@
           <!-- Loading / Not Found State -->
           <div class="unwrap-loading" id="unwrap-loading">
             <div class="seal-spinner dark"></div>
-            <p id="unwrap-loading-text">Opening your gift envelope…</p>
+            <p id="unwrap-loading-text" role="status">Opening your gift envelope…</p>
+            <button type="button" class="retry-quote" id="retry-gift" hidden>Try again</button>
           </div>
 
           <!-- Sealed Foil Envelope Stage -->
@@ -451,7 +455,7 @@
                     id="rev-shield-pill"
                   >
                     <span class="shield-dot" aria-hidden="true"></span>
-                    <span id="rev-shield-text">Fair Price Verified</span>
+                    <span id="rev-shield-text">Price pending</span>
                   </button>
                 </div>
 
@@ -561,8 +565,8 @@
           <!-- Side-by-side price comparison bar -->
           <div class="receipt-section">
             <div class="receipt-status-row">
-              <span class="receipt-status-badge" id="receipt-status-badge">Fair Price Now</span>
-              <span class="receipt-diff-val" id="receipt-diff-val">+0.00%</span>
+              <span class="receipt-status-badge" id="receipt-status-badge">Price pending</span>
+              <span class="receipt-diff-val" id="receipt-diff-val">Pending</span>
             </div>
             <p class="receipt-explain" id="receipt-explain"></p>
 
@@ -570,7 +574,7 @@
               <div class="price-bar-row">
                 <div class="price-bar-head">
                   <span>CoinGecko Reference</span>
-                  <strong id="receipt-ref-price">$0.00</strong>
+                  <strong id="receipt-ref-price">Pending</strong>
                 </div>
                 <div class="price-bar-track">
                   <div class="price-bar-fill ref-fill" id="receipt-ref-bar" style="width: 82%"></div>
@@ -578,8 +582,8 @@
               </div>
               <div class="price-bar-row">
                 <div class="price-bar-head">
-                  <span>Solana DEX Execution</span>
-                  <strong id="receipt-exec-price">$0.00</strong>
+                  <span>Buying quote</span>
+                  <strong id="receipt-exec-price">Pending</strong>
                 </div>
                 <div class="price-bar-track">
                   <div class="price-bar-fill exec-fill" id="receipt-exec-bar" style="width: 82%"></div>
@@ -595,7 +599,7 @@
               <span>See how Fair-Price Shield flags closed US stock hours &amp; suggests 24/7 Gold.</span>
             </div>
             <label class="toggle-switch">
-              <input type="checkbox" id="simulate-weekend-toggle" />
+              <input type="checkbox" id="simulate-weekend-toggle" aria-label="Preview weekend markup" />
               <span class="toggle-slider"></span>
             </label>
           </div>
@@ -632,7 +636,7 @@
               </div>
               <div class="tech-row">
                 <dt>Ed25519 Receipt</dt>
-                <dd id="tech-devnet-status">Signed on Wrap</dd>
+                <dd id="tech-devnet-status">Checked when wrapped</dd>
               </div>
             </dl>
           </div>

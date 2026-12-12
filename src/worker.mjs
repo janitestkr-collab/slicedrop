@@ -19,6 +19,9 @@ import {
 import { handleActionsRequest } from './routes/actions.mjs';
 
 const SECURITY_HEADERS = Object.freeze({
+  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https://api.coingecko.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  'X-Frame-Options': 'DENY',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
 });
@@ -142,28 +145,25 @@ async function handleGiftSharePage(request, env, giftId) {
 }
 
 export async function handleRequest(request, env = {}, ctx = {}) {
+  const originalMethod = request.method.toUpperCase();
+  const isHead = originalMethod === 'HEAD';
+  const method = isHead ? 'GET' : originalMethod;
+  const effectiveRequest = isHead ? new Request(request.url, { method: 'GET', headers: request.headers }) : request;
+
+  const finalizeHead = (res) => {
+    const secured = withSecurityHeaders(res);
+    if (!isHead || !secured) return secured;
+    return new Response(null, {
+      status: secured.status,
+      statusText: secured.statusText,
+      headers: secured.headers,
+    });
+  };
+
   try {
-    const originalMethod = request.method.toUpperCase();
-    const isHead = originalMethod === 'HEAD';
-    const method = isHead ? 'GET' : originalMethod;
-    const effectiveRequest = isHead ? new Request(request.url, { method: 'GET', headers: request.headers }) : request;
-
-    const finalizeHead = (res) => {
-      const secured = withSecurityHeaders(res);
-      if (!isHead || !secured) return secured;
-      return new Response(null, {
-        status: secured.status,
-        statusText: secured.statusText,
-        headers: secured.headers,
-      });
-    };
-
     // Global CORS preflight (Solana Actions v2.1.3 compliant)
     if (originalMethod === 'OPTIONS') {
-      return new Response(null, {
-        status: 204,
-        headers: SOLANA_ACTIONS_CORS_HEADERS,
-      });
+      return finalizeHead(new Response(null, { status: 204, headers: SOLANA_ACTIONS_CORS_HEADERS }));
     }
 
     const url = new URL(effectiveRequest.url);
@@ -186,6 +186,10 @@ export async function handleRequest(request, env = {}, ctx = {}) {
       return finalizeHead(await handleGiftSharePage(effectiveRequest, env, giftId));
     }
 
+    if (method === 'GET' && path === '/favicon.ico') {
+      return finalizeHead(new Response(null, { status: 204 }));
+    }
+
     // Static assets (Cloudflare Workers Assets binding)
     if (method === 'GET' && env?.ASSETS && typeof env.ASSETS.fetch === 'function') {
       return finalizeHead(await env.ASSETS.fetch(effectiveRequest));
@@ -193,24 +197,10 @@ export async function handleRequest(request, env = {}, ctx = {}) {
 
     return finalizeHead(jsonResponse({ error: 'Not found.', path }, 404));
   } catch (err) {
-    if (err instanceof InputValidationError) {
-      return jsonResponse(
-        {
-          error: err.message,
-          message: err.message,
-        },
-        err.statusCode || 400
-      );
-    }
-
-    const message = err?.message || 'Internal server error';
-    return jsonResponse(
-      {
-        error: message,
-        message,
-      },
-      500
-    );
+    const invalid = err instanceof InputValidationError;
+    const message = invalid ? err.message : 'The gift service is temporarily unavailable. Please retry.';
+    const headers = err?.retryAfterSec ? { 'Retry-After': String(err.retryAfterSec) } : {};
+    return finalizeHead(jsonResponse({ error: message, message }, invalid ? err.statusCode || 400 : 503, headers));
   }
 }
 

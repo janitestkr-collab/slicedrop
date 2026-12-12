@@ -98,6 +98,62 @@ function extractRouteLabels(rawQuote) {
   return labels;
 }
 
+// Only quote and unsigned transaction construction may be retried. Neither
+// endpoint submits a transaction. One busy host must not stall its peer.
+const limitsByTransport = new WeakMap();
+async function jupiterRequest(path, key, payload, parse) {
+  const transport = globalThis.fetch;
+  if (!limitsByTransport.has(transport)) limitsByTransport.set(transport, new Map());
+  const cooldowns = limitsByTransport.get(transport);
+  for (let round = 0; round < 2; round++) {
+    let nextAttempt = Infinity;
+    for (const ep of JUPITER_ENDPOINTS) {
+      const until = cooldowns.get(ep.base) || 0;
+      if (until > Date.now()) {
+        nextAttempt = Math.min(nextAttempt, until);
+        continue;
+      }
+      const headers = { accept: 'application/json' };
+      if (ep === JUPITER_ENDPOINTS[0] && key?.trim()) headers['x-api-key'] = key.trim();
+      if (payload) headers['content-type'] = 'application/json';
+      try {
+        const res = await transport(ep.base + path, {
+          method: payload ? 'POST' : 'GET', headers,
+          body: payload ? JSON.stringify(payload) : undefined,
+          signal: AbortSignal.timeout(payload ? 12000 : 10000),
+        });
+        if (!res.ok) {
+          if (res.status === 429 || res.status >= 500) {
+            const raw = res.headers.get('retry-after') || '';
+            const wait = /^\d+$/.test(raw) ? Number(raw) * 1000 : Date.parse(raw) - Date.now();
+            const fallback = res.status === 429 ? 2000 : 350;
+            const delay = Number.isFinite(wait) && wait > 0 ? wait : fallback;
+            const retryAt = Math.max(cooldowns.get(ep.base) || 0, Date.now() + delay);
+            cooldowns.set(ep.base, retryAt);
+            nextAttempt = Math.min(nextAttempt, retryAt);
+          }
+          await res.body?.cancel();
+          continue;
+        }
+        const value = parse(await res.json(), ep.source);
+        if (value) return value;
+      } catch {
+        // The other endpoint can still supply the exact same order.
+        nextAttempt = Math.min(nextAttempt, Date.now() + 350);
+      }
+    }
+    if (!Number.isFinite(nextAttempt)) break;
+    const delay = Math.max(0, nextAttempt - Date.now());
+    if (round || delay > 2500) {
+      throw Object.assign(new Error('Jupiter is temporarily unavailable.'), {
+        retryAfterSec: Math.max(1, Math.ceil(delay / 1000)),
+      });
+    }
+    if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+  }
+  throw new Error('Jupiter returned no valid route for this order.');
+}
+
 /**
  * Fetches a live Jupiter Swap v1 quote with automatic fallback to lite-api.
  */
@@ -111,8 +167,8 @@ export async function fetchJupiterQuote({
   if (!isValidSolanaAddress(inputMint) || !isValidSolanaAddress(outputMint)) {
     throw new InputValidationError('Invalid inputMint or outputMint for Jupiter quote.');
   }
-  const atomicStr = String(Math.max(1, Math.floor(Number(amountAtomic) || 0)));
-  if (atomicStr === '0' || !/^\d+$/.test(atomicStr)) {
+  const atomicStr = String(amountAtomic);
+  if (!Number.isSafeInteger(Number(atomicStr)) || !/^[1-9]\d*$/.test(atomicStr)) {
     throw new InputValidationError('amountAtomic must be a positive integer.');
   }
   const cleanSlippage = Math.max(10, Math.min(2000, Math.round(Number(slippageBps) || 100)));
@@ -124,65 +180,26 @@ export async function fetchJupiterQuote({
     slippageBps: String(cleanSlippage),
   });
 
-  const attempts = [];
-  if (jupApiKey && String(jupApiKey).trim()) {
-    attempts.push({ ...JUPITER_ENDPOINTS[0], apiKey: String(jupApiKey).trim() });
-    attempts.push({ ...JUPITER_ENDPOINTS[1], apiKey: null });
-  } else {
-    attempts.push({ ...JUPITER_ENDPOINTS[0], apiKey: null });
-    attempts.push({ ...JUPITER_ENDPOINTS[1], apiKey: null });
-  }
-
-  let lastError = null;
-  for (const ep of attempts) {
-    try {
-      const headers = { accept: 'application/json' };
-      if (ep.apiKey) headers['x-api-key'] = ep.apiKey;
-
-      const res = await fetch(`${ep.base}/quote?${params.toString()}`, {
-        method: 'GET',
-        headers,
-        signal: AbortSignal.timeout(10000),
-      });
-      if (!res.ok) {
-        const bodyText = (await res.text().catch(() => '')).slice(0, 220);
-        lastError = new Error(`Jupiter quote ${ep.source} HTTP ${res.status}: ${bodyText}`);
-        continue;
-      }
-      const rawQuote = await res.json();
-      if (!rawQuote || !rawQuote.outAmount) {
-        lastError = new Error(`Jupiter quote ${ep.source} returned missing outAmount.`);
-        continue;
-      }
-
-      const rawImpact = Number(rawQuote.priceImpactPct);
-      // Jupiter v1 returns priceImpactPct as a decimal ratio (e.g., 0.002 = 0.20%).
-      const priceImpactPct = Number.isFinite(rawImpact)
-        ? Math.round(rawImpact * 100 * 10000) / 10000
-        : 0;
-
-      const swapUsdValue = Number.isFinite(Number(rawQuote.swapUsdValue))
-        ? Number(rawQuote.swapUsdValue)
-        : null;
-
-      return {
-        rawQuote,
-        inputMint: rawQuote.inputMint || inputMint.trim(),
-        outputMint: rawQuote.outputMint || outputMint.trim(),
-        inAmount: String(rawQuote.inAmount || atomicStr),
-        outAmount: String(rawQuote.outAmount),
-        priceImpactPct,
-        rawPriceImpactPct: Number.isFinite(rawImpact) ? rawImpact : 0,
-        swapUsdValue,
-        routeLabels: extractRouteLabels(rawQuote),
-        source: ep.source,
-      };
-    } catch (err) {
-      lastError = err;
-    }
-  }
-
-  throw lastError || new Error('Failed to fetch live Jupiter quote.');
+  return jupiterRequest('/quote?' + params, jupApiKey, null, (rawQuote, source) => {
+    if (rawQuote?.inputMint !== inputMint.trim() || rawQuote.outputMint !== outputMint.trim() ||
+        String(rawQuote.inAmount) !== atomicStr || !/^[1-9]\d*$/.test(String(rawQuote.outAmount)) ||
+        !Number.isSafeInteger(Number(rawQuote.outAmount)) || !Array.isArray(rawQuote.routePlan) ||
+        !rawQuote.routePlan.length || rawQuote.priceImpactPct == null ||
+        String(rawQuote.priceImpactPct).trim() === '' || !Number.isFinite(Number(rawQuote.priceImpactPct))) return null;
+    const rawImpact = Number(rawQuote.priceImpactPct);
+    return {
+      rawQuote,
+      inputMint: rawQuote.inputMint,
+      outputMint: rawQuote.outputMint,
+      inAmount: atomicStr,
+      outAmount: String(rawQuote.outAmount),
+      priceImpactPct: Math.round(rawImpact * 1e6) / 1e4,
+      rawPriceImpactPct: rawImpact,
+      swapUsdValue: Number(rawQuote.swapUsdValue) > 0 ? Number(rawQuote.swapUsdValue) : null,
+      routeLabels: extractRouteLabels(rawQuote),
+      source,
+    };
+  });
 }
 
 async function resolvePayTokenUsdPrice({ inputMint, inputDecimals, payTokenPriceUsd, jupApiKey }) {
@@ -203,80 +220,33 @@ async function resolvePayTokenUsdPrice({ inputMint, inputDecimals, payTokenPrice
     return cached.priceUsd;
   }
 
-  try {
-    // Quote 1 whole unit of inputMint into USDC (or 10,000 units for low-unit-price tokens like BONK)
-    const probeUnits = inputMint === SOLANA_CONSTANTS.BONK_MINT ? 100_000 : 1;
-    const probeAtomic = Math.round(probeUnits * 10 ** inputDecimals);
-    const q = await fetchJupiterQuote({
-      inputMint,
-      outputMint: SOLANA_CONSTANTS.USDC_MINT,
-      amountAtomic: probeAtomic,
-      slippageBps: 100,
-      jupApiKey,
-    });
-    const usdcOut = Number(q.outAmount) / 10 ** SOLANA_CONSTANTS.USDC_DECIMALS;
-    const priceUsd = usdcOut / probeUnits;
-    if (Number.isFinite(priceUsd) && priceUsd > 0) {
-      payTokenPriceCache.set(inputMint, { priceUsd, ts: Date.now() });
-      return priceUsd;
-    }
-  } catch {
-    // Fall through to safe default
+  // Price a whole token, or a larger sample for low-priced BONK.
+  const probeUnits = inputMint === SOLANA_CONSTANTS.BONK_MINT ? 100_000 : 1;
+  const probeAtomic = Math.round(probeUnits * 10 ** inputDecimals);
+  const q = await fetchJupiterQuote({
+    inputMint,
+    outputMint: SOLANA_CONSTANTS.USDC_MINT,
+    amountAtomic: probeAtomic,
+    slippageBps: 100,
+    jupApiKey,
+  });
+  const usdcOut = Number(q.outAmount) / 10 ** SOLANA_CONSTANTS.USDC_DECIMALS;
+  const priceUsd = usdcOut / probeUnits;
+  if (Number.isFinite(priceUsd) && priceUsd > 0) {
+    payTokenPriceCache.set(inputMint, { priceUsd, ts: Date.now() });
+    return priceUsd;
   }
-  return 1;
+  throw new Error('Payment token price is unavailable.');
 }
 
 async function requestJupiterSwapTransaction({ rawQuote, userPublicKey, jupApiKey }) {
-  const attempts = [];
-  if (jupApiKey && String(jupApiKey).trim()) {
-    attempts.push({ ...JUPITER_ENDPOINTS[0], apiKey: String(jupApiKey).trim() });
-    attempts.push({ ...JUPITER_ENDPOINTS[1], apiKey: null });
-  } else {
-    attempts.push({ ...JUPITER_ENDPOINTS[0], apiKey: null });
-    attempts.push({ ...JUPITER_ENDPOINTS[1], apiKey: null });
-  }
-
-  let lastError = null;
-  for (const ep of attempts) {
-    try {
-      const headers = {
-        'content-type': 'application/json',
-        accept: 'application/json',
-      };
-      if (ep.apiKey) headers['x-api-key'] = ep.apiKey;
-
-      const res = await fetch(`${ep.base}/swap`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          quoteResponse: rawQuote,
-          userPublicKey,
-          wrapAndUnwrapSol: true,
-          dynamicComputeUnitLimit: true,
-          asLegacyTransaction: false,
-        }),
-        signal: AbortSignal.timeout(12000),
-      });
-
-      if (!res.ok) {
-        const bodyText = (await res.text().catch(() => '')).slice(0, 220);
-        lastError = new Error(`Jupiter swap ${ep.source} HTTP ${res.status}: ${bodyText}`);
-        continue;
-      }
-      const data = await res.json();
-      if (!data?.swapTransaction || typeof data.swapTransaction !== 'string') {
-        lastError = new Error(
-          `Jupiter swap ${ep.source} missing swapTransaction: ${data?.error || 'unknown'}`
-        );
-        continue;
-      }
-      return data.swapTransaction;
-    } catch (err) {
-      lastError = err;
-    }
-  }
-
-  throw lastError || new Error('Failed to build Jupiter swap transaction.');
+  return jupiterRequest('/swap', jupApiKey, {
+    quoteResponse: rawQuote,
+    userPublicKey,
+    wrapAndUnwrapSol: true,
+    dynamicComputeUnitLimit: true,
+    asLegacyTransaction: false,
+  }, data => typeof data?.swapTransaction === 'string' && data.swapTransaction.trim() || null);
 }
 
 function buildMainnetSimRpcCandidates(env = {}) {
@@ -392,7 +362,7 @@ export async function quoteJupiterForUsd({
   });
 
   const payTokenUi = cleanAmountUsd / effectivePayPriceUsd;
-  const amountAtomic = Math.max(1000, Math.round(payTokenUi * 10 ** effInputDecimals));
+  const amountAtomic = Math.round(payTokenUi * 10 ** effInputDecimals);
 
   const quote = await fetchJupiterQuote({
     inputMint,

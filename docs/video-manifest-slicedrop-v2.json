@@ -129,7 +129,7 @@
       "pad_top": 46,
       "pad_color": "0xF7F6F2",
       "url": "https://slicedrop.quiet-ledger-27a12e8884b5.workers.dev",
-      "existing_video": "F:\\AutonomousWork\\slicedrop-video-v2\\scene_02_final.mp4",
+      "existing_video": "scene_02_final.mp4",
       "actions": [
         { "action": "goto", "url": "https://slicedrop.quiet-ledger-27a12e8884b5.workers.dev", "wait_until": 0.5 },
         { "action": "eval", "js": "document.querySelector(\"#card-pills [data-card-id='gold']\")?.click()" },

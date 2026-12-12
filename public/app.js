@@ -3,6 +3,8 @@
  * Zero external dependencies; pure vanilla ES Modules.
  */
 
+import { buildGiftUrls } from './gift-links.js';
+import { evaluateFairPrice } from './fair-price.js';
 import { renderGiftCardPngDataUrl, downloadGiftCardPng } from './foil-canvas.js';
 import {
   connectBrowserWallet,
@@ -13,7 +15,7 @@ import {
 
 const CURRENCY_SPECS = {
   USD: { symbol: '$', decimals: 2 },
-  KRW: { symbol: '₩', decimals: 0 },
+  KRW: { symbol: '\u20a9', decimals: 0 },
   EUR: { symbol: '€', decimals: 2 },
   JPY: { symbol: '¥', decimals: 0 },
 };
@@ -105,7 +107,8 @@ async function fetchBrowserCoinGeckoLive({ needFx = false, extraIds = [] } = {})
 
   // Fetch /coins/markets first (single request delivers all 5 prices, 24h changes & 7d sparklines)
   const marketsRes = await fetch(
-    `https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${marketIds.join(',')}&sparkline=true&price_change_percentage=24h`
+    `https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${marketIds.join(',')}&sparkline=true&price_change_percentage=24h`,
+    { signal: AbortSignal.timeout(4500) }
   )
     .then((r) => (r.ok ? r.json() : null))
     .catch(() => null);
@@ -115,7 +118,8 @@ async function fetchBrowserCoinGeckoLive({ needFx = false, extraIds = [] } = {})
   if (needFx) {
     const fxIds = ['usd-coin', 'solana', ...marketIds];
     simpleRes = await fetch(
-      `https://api.coingecko.com/api/v3/simple/price?ids=${fxIds.join(',')}&vs_currencies=usd,krw,eur,jpy&include_24hr_change=true`
+      `https://api.coingecko.com/api/v3/simple/price?ids=${fxIds.join(',')}&vs_currencies=usd,krw,eur,jpy&include_24hr_change=true`,
+      { signal: AbortSignal.timeout(4500) }
     )
       .then((r) => (r.ok ? r.json() : null))
       .catch(() => simpleRes);
@@ -151,150 +155,13 @@ async function fetchBrowserCoinGeckoLive({ needFx = false, extraIds = [] } = {})
   return nextCache;
 }
 
-function recomputeFairPrice(card, refUsd, dexUsd, simulateWeekend) {
-  const isStock = card.assetClass === 'stock';
-  const realWeekend = Boolean(card.fairPrice?.isRealWeekend);
-  const simWknd = Boolean(simulateWeekend && isStock);
-  const effectiveWeekend = Boolean(realWeekend || simWknd);
-
-  if (!(refUsd > 0)) {
-    if (simWknd && dexUsd > 0) {
-      const execUsd = dexUsd * 1.0245;
-      const diffPct = 2.45;
-      const signed = formatSignedPct(diffPct);
-      return {
-        ...(card.fairPrice || {}),
-        status: 'MARKUP_WARNING',
-        badgeColor: 'orange',
-        shortLabel: 'Weekend Markup',
-        badgeText: `Weekend Markup · ${signed} above market`,
-        explanation: `Weekend preview: stock markets are closed, adding ${signed} over market price. Switch to 24/7 Gold for a fairer deal.`,
-        diffPct,
-        diffBps: 245,
-        referencePriceUsd: 0,
-        executionPriceUsd: roundNum(execUsd, 6),
-        isWeekend: true,
-        isRealWeekend: realWeekend,
-        simulatedWeekendPreview: true,
-        recommendedAlternativeCardId: card.id === 'gold' ? 'safe-pick' : 'gold',
-        recommendedAlternativeLabel: card.id === 'gold' ? 'Try Safe Pick' : 'Try Gold Instead',
-        dataAvailable: false,
-      };
-    }
-    return {
-      ...(card.fairPrice || {}),
-      status: 'UNAVAILABLE',
-      badgeColor: 'neutral',
-      shortLabel: 'Live Quote',
-      badgeText: 'Live quote · market ref updating',
-      explanation: 'Live buying quote is active while market reference pricing refreshes.',
-      diffPct: null,
-      diffBps: 0,
-      referencePriceUsd: 0,
-      executionPriceUsd: roundNum(dexUsd || 0, 6),
-      isWeekend: effectiveWeekend,
-      isRealWeekend: realWeekend,
-      simulatedWeekendPreview: false,
-      recommendedAlternativeCardId: null,
-      recommendedAlternativeLabel: null,
-      dataAvailable: false,
-    };
-  }
-
-  const execUsd = simWknd ? refUsd * 1.0245 : dexUsd || refUsd;
-  const diffPct = roundNum(((execUsd - refUsd) / refUsd) * 100, 2);
-  const diffBps = Math.round(diffPct * 100);
-  const signed = formatSignedPct(diffPct);
-
-  if (diffPct >= 1.5) {
-    return {
-      ...(card.fairPrice || {}),
-      status: 'MARKUP_WARNING',
-      badgeColor: 'orange',
-      shortLabel: effectiveWeekend ? 'Weekend Markup' : 'High Markup',
-      badgeText: `${effectiveWeekend ? 'Weekend Markup' : 'High Markup'} · ${signed} above market`,
-      explanation: simWknd
-        ? `Weekend preview: stock markets are closed, adding ${signed} over market price. Switch to 24/7 Gold for a fairer deal.`
-        : `Live buying price is ${signed} above the CoinGecko market reference right now.`,
-      diffPct,
-      diffBps,
-      referencePriceUsd: roundNum(refUsd, 6),
-      executionPriceUsd: roundNum(execUsd, 6),
-      isWeekend: effectiveWeekend,
-      isRealWeekend: realWeekend,
-      simulatedWeekendPreview: simWknd,
-      recommendedAlternativeCardId: card.id === 'gold' ? 'safe-pick' : 'gold',
-      recommendedAlternativeLabel: card.id === 'gold' ? 'Try Safe Pick' : 'Try Gold Instead',
-      dataAvailable: true,
-    };
-  }
-  if (diffPct >= 0.75) {
-    return {
-      ...(card.fairPrice || {}),
-      status: 'ELEVATED',
-      badgeColor: 'amber',
-      shortLabel: 'Slight Markup',
-      badgeText: `Slight Markup · ${signed} vs market`,
-      explanation: `Live buying price is slightly above the CoinGecko market reference (${signed}), within normal range.`,
-      diffPct,
-      diffBps,
-      referencePriceUsd: roundNum(refUsd, 6),
-      executionPriceUsd: roundNum(execUsd, 6),
-      isWeekend: effectiveWeekend,
-      isRealWeekend: realWeekend,
-      simulatedWeekendPreview: false,
-      recommendedAlternativeCardId: null,
-      recommendedAlternativeLabel: null,
-      dataAvailable: true,
-    };
-  }
-  if (diffPct <= -0.5) {
-    return {
-      ...(card.fairPrice || {}),
-      status: 'DISCOUNT',
-      badgeColor: 'green',
-      shortLabel: 'Below Reference',
-      badgeText: `Below Reference · ${signed} vs market`,
-      explanation: `Great timing — live buying price is ${Math.abs(diffPct).toFixed(2)}% below CoinGecko market reference.`,
-      diffPct,
-      diffBps,
-      referencePriceUsd: roundNum(refUsd, 6),
-      executionPriceUsd: roundNum(execUsd, 6),
-      isWeekend: effectiveWeekend,
-      isRealWeekend: realWeekend,
-      simulatedWeekendPreview: false,
-      recommendedAlternativeCardId: null,
-      recommendedAlternativeLabel: null,
-      dataAvailable: true,
-    };
-  }
-  return {
-    ...(card.fairPrice || {}),
-    status: 'FAIR',
-    badgeColor: 'green',
-    shortLabel: 'Fair Price Now',
-    badgeText: `Fair Price Now · ${signed} vs market`,
-    explanation: `Live buying price closely matches the CoinGecko market reference (${signed}). Good time to send.`,
-    diffPct,
-    diffBps,
-    referencePriceUsd: roundNum(refUsd, 6),
-    executionPriceUsd: roundNum(execUsd, 6),
-    isWeekend: effectiveWeekend,
-    isRealWeekend: realWeekend,
-    simulatedWeekendPreview: false,
-    recommendedAlternativeCardId: null,
-    recommendedAlternativeLabel: null,
-    dataAvailable: true,
-  };
-}
-
 async function enrichCatalogIfNeeded(data) {
   const needsSpark =
     Array.isArray(data.cards) &&
     data.cards.some((c) => extractSparklinePoints(c).length < 2);
   const needsRef =
     Array.isArray(data.cards) &&
-    data.cards.some((c) => !c.fairPrice?.dataAvailable || !(Number(c.referencePriceUsd) > 0));
+    data.cards.some((c) => !(Number(c.referencePriceUsd) > 0));
   const needsFx = !data.fx?.live;
   if (!needsSpark && !needsRef && !needsFx) return data;
 
@@ -309,8 +176,8 @@ async function enrichCatalogIfNeeded(data) {
     const mkt = cgId ? liveCg.marketsById[cgId] : null;
     const simp = cgId ? liveCg.simple[cgId] : null;
 
-    const refUsd = Number(mkt?.current_price || simp?.usd || card.referencePriceUsd || 0);
-    const dexUsd = Number(card.rawExecutionPriceUsd || card.dexPriceUsd || card.priceUsd || refUsd);
+    const refUsd = Number(card.referencePriceUsd || mkt?.current_price || simp?.usd || 0);
+    const dexUsd = card.jupiterRoutable ? Number(card.rawExecutionPriceUsd || 0) : 0;
     const change24h = Number.isFinite(Number(mkt?.price_change_percentage_24h))
       ? roundNum(mkt.price_change_percentage_24h, 2)
       : Number.isFinite(Number(simp?.usd_24h_change))
@@ -342,28 +209,19 @@ async function enrichCatalogIfNeeded(data) {
       }
     }
 
-    const fairPrice =
-      refUsd > 0 ? recomputeFairPrice(card, refUsd, dexUsd, state.simulateWeekend) : card.fairPrice;
-
-    const isDegradedInsight =
-      !card.insight ||
-      card.insight.includes('0.0%') ||
-      card.insight.includes('Live Solana buying quote') ||
-      (card.insight.includes('Steady over the last 24 hours') &&
-        Number.isFinite(Number(change24h)) &&
-        Math.abs(Number(change24h)) > 0.1);
-
-    const insight = !isDegradedInsight
-      ? card.insight
-      : refUsd > 0
-        ? `${card.brandName} trades at ${formatPriceUsd(refUsd)} (${formatSignedPct(change24h)} 24h) on CoinGecko vs ${formatPriceUsd(dexUsd)} live Solana route.`
-        : card.insight;
+    const fairPrice = evaluateFairPrice({
+      card, referencePriceUsd: refUsd, executionPriceUsd: dexUsd,
+      priceImpactPct: card.priceImpactPct,
+      simulateWeekend: Boolean(data.simulateWeekend),
+    });
+    const insight = !fairPrice.dataAvailable ? fairPrice.explanation : card.insight ||
+      `Market reference ${formatPriceUsd(refUsd)} · buying quote ${formatPriceUsd(dexUsd)}.`;
 
     return {
       ...card,
       priceUsd: refUsd || card.priceUsd,
       referencePriceUsd: refUsd || card.referencePriceUsd,
-      dexPriceUsd: dexUsd || card.dexPriceUsd,
+      dexPriceUsd: card.dexPriceUsd,
       executionPriceUsd: fairPrice?.executionPriceUsd || dexUsd,
       change24hPct: change24h,
       sparkline,
@@ -530,6 +388,10 @@ const state = {
   lastBuildSwap: null,
   wrappedPng: null,
   isWrapping: false,
+  catalogPending: false,
+  catalogSequence: 0,
+  walletSequence: 0,
+  walletPending: false,
 
   // Unwrap recipient state
   unwrapPayload: null,
@@ -603,7 +465,7 @@ function extractSparklinePoints(card) {
 function extractStoryLine(card, amountUsd = state.amountUsd, currency = state.currency) {
   if (!card) return '';
   const raw = card.chart?.storyLine || card.sparkline?.storyLine || '';
-  if (!raw) return 'Live market trend updated';
+  if (!raw) return 'Price history unavailable';
   const baseAmt = Number(amountUsd) > 0 ? Number(amountUsd) : 10;
   const then10 = Number(card.chart?.then10NowUsd ?? card.sparkline?.then10NowUsd);
   const horizonMatch = raw.match(/\$10\s+(.+?)\s+→/);
@@ -621,8 +483,8 @@ function getActiveCard() {
 }
 
 function buildShieldPillLabel(fairPrice) {
-  if (!fairPrice) return 'Fair Price Now';
-  const short = fairPrice.shortLabel || 'Fair Price Now';
+  if (!fairPrice) return 'Price pending';
+  const short = fairPrice.shortLabel || 'Price pending';
   if (fairPrice.status === 'UNAVAILABLE' || fairPrice.diffPct === null || fairPrice.diffPct === undefined) {
     return short;
   }
@@ -631,7 +493,7 @@ function buildShieldPillLabel(fairPrice) {
 }
 
 function shieldColorClass(fairPrice) {
-  const color = fairPrice?.badgeColor || 'green';
+  const color = fairPrice?.badgeColor || 'neutral';
   if (color === 'neutral' || fairPrice?.status === 'UNAVAILABLE') return 'shield-neutral';
   if (color === 'orange' || fairPrice?.status === 'MARKUP_WARNING') return 'shield-orange';
   if (color === 'amber' || fairPrice?.status === 'ELEVATED') return 'shield-amber';
@@ -910,8 +772,17 @@ function renderActiveCard({ animateSwap = false, animateOdometer = false } = {})
   $('card-brand-sub').textContent = display.subtitle;
 
   const shieldEl = $('card-shield-pill');
-  shieldEl.className = `shield-pill ${shieldColorClass(card.fairPrice)}`;
-  $('card-shield-text').textContent = buildShieldPillLabel(card.fairPrice);
+  const pending = !state.catalog || state.catalogPending;
+  shieldEl.className = `shield-pill ${pending ? 'shield-neutral' : shieldColorClass(card.fairPrice)}`;
+  $('card-shield-text').textContent = pending ? 'Price pending' : buildShieldPillLabel(card.fairPrice);
+  if (state.catalog && !state.catalogPending) {
+    const messages = [];
+    if (card.fairPrice?.simulatedWeekendPreview) messages.push('Example spread only.');
+    else if (!card.fairPrice?.dataAvailable) messages.push('No price comparison. Preview only.');
+    if (state.currency !== 'USD' && !state.catalog.fx?.live) messages.push('Currency conversion is approximate.');
+    $('price-feedback').textContent = messages.join(' ');
+    $('retry-quote').hidden = messages.length === 0 || card.fairPrice?.simulatedWeekendPreview;
+  }
 
   renderSvgSparkline(
     extractSparklinePoints(card),
@@ -933,15 +804,15 @@ function renderActiveCard({ animateSwap = false, animateOdometer = false } = {})
 
   // Weekend markup inline switch chip (ONLY when MARKUP_WARNING)
   const markupBar = $('markup-switch-bar');
-  if (card.fairPrice?.status === 'MARKUP_WARNING' && card.fairPrice?.recommendedAlternativeCardId) {
+  if (!pending && card.fairPrice?.status === 'MARKUP_WARNING' && card.fairPrice?.recommendedAlternativeCardId) {
     const altId = card.fairPrice.recommendedAlternativeCardId;
     const altCard = state.cards.find((c) => c.id === altId);
     const altName = altCard ? formatCardDisplay(altCard).title : altId === 'gold' ? 'Gold' : 'Safe Pick';
     $('markup-switch-copy').textContent = card.fairPrice.isWeekend
-      ? 'Stock markets are closed: higher price right now.'
-      : 'Price is elevated right now.';
+      ? card.fairPrice.simulatedWeekendPreview ? 'Example weekend spread.' : 'Weekend price above market.'
+      : 'The buying quote is above market.';
     const btn = $('markup-switch-btn');
-    btn.textContent = `Switch to ${altName} (Fair Price)`;
+    btn.textContent = `Compare ${altName}`;
     btn.dataset.altCardId = altId;
     markupBar.hidden = false;
   } else {
@@ -965,11 +836,13 @@ function renderAmountAndCurrencyControls() {
   document.querySelectorAll('#amount-group .seg-btn').forEach((btn) => {
     const usd = Number(btn.dataset.amount);
     btn.classList.toggle('is-active', usd === state.amountUsd);
+    btn.setAttribute('aria-pressed', String(usd === state.amountUsd));
     btn.textContent = formatCompactMoney(usd, state.currency, state.fxRates);
   });
 
   document.querySelectorAll('#currency-group .seg-btn').forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.currency === state.currency);
+    btn.setAttribute('aria-pressed', String(btn.dataset.currency === state.currency));
   });
 }
 
@@ -1257,23 +1130,18 @@ function renderReceiptSheet() {
 
   if (!card && !gift) return;
 
-  const fairPrice = card?.fairPrice || gift?.fairPrice || {
-    status: 'FAIR',
-    badgeColor: 'green',
-    shortLabel: 'Fair Price Now',
-    diffPct: 0,
-    referencePriceUsd: card?.referencePriceUsd || gift?.referencePriceUsd || 0,
-    executionPriceUsd: card?.executionPriceUsd || gift?.purchasePriceUsd || 0,
-    explanation: 'Live execution price matches the CoinGecko market reference.',
-  };
-
+  const pending = !gift && (state.catalogPending || !state.catalog);
+  const fairPrice = (!pending && (gift ? gift.fairPrice : card?.fairPrice)) ||
+    evaluateFairPrice({ card, referencePriceUsd: 0, executionPriceUsd: 0 });
   const mergedCard = { ...(gift || {}), ...(card || {}), id: card?.id || gift?.cardId || card?.cardId };
   const display = formatCardDisplay(mergedCard);
   const symbol = card?.symbol || gift?.symbol || '';
-  $('receipt-card-label').textContent = display.receiptHeading;
+  const heading = gift ? 'At wrapping' : fairPrice.simulatedWeekendPreview ? 'Weekend example'
+    : pending || fairPrice.status === 'UNAVAILABLE' ? 'Comparison pending' : 'Price comparison';
+  $('receipt-card-label').textContent = display.receiptHeading.replace('Live comparison', heading);
 
   const statusBadge = $('receipt-status-badge');
-  statusBadge.textContent = fairPrice.shortLabel || 'Fair Price Now';
+  statusBadge.textContent = fairPrice.shortLabel || 'Price pending';
   statusBadge.className = 'receipt-status-badge';
   if (fairPrice.badgeColor === 'neutral' || fairPrice.status === 'UNAVAILABLE') {
     statusBadge.classList.add('is-neutral');
@@ -1287,16 +1155,15 @@ function renderReceiptSheet() {
   $('receipt-diff-val').textContent = hasDiff ? formatSignedPct(fairPrice.diffPct) : '—';
   $('receipt-explain').textContent = fairPrice.explanation || '';
 
-  const refPrice = Number(fairPrice.referencePriceUsd || card?.referencePriceUsd || 0);
-  const execPrice = Number(fairPrice.executionPriceUsd || card?.dexPriceUsd || refPrice);
-  $('receipt-ref-price').textContent = refPrice > 0 ? formatPriceUsd(refPrice) : 'Refreshing…';
+  const refPrice = Number(fairPrice.referencePriceUsd || 0);
+  const execPrice = Number(fairPrice.executionPriceUsd || 0);
+  $('receipt-ref-price').textContent = refPrice > 0 ? formatPriceUsd(refPrice) : '—';
   $('receipt-exec-price').textContent = execPrice > 0 ? formatPriceUsd(execPrice) : '—';
 
   const maxP = Math.max(refPrice, execPrice, 0.0001);
   // Amplify visual delta subtly so 2.45% markup is immediately legible on the comparison bar
-  const diffRatio = refPrice > 0 ? (execPrice - refPrice) / refPrice : 0;
-  const refBarPct = 76;
-  const execBarPct = Math.max(40, Math.min(100, refBarPct + diffRatio * 520));
+  const refBarPct = (refPrice / maxP) * 100;
+  const execBarPct = (execPrice / maxP) * 100;
   $('receipt-ref-bar').style.width = `${refBarPct}%`;
   const execBar = $('receipt-exec-bar');
   execBar.style.width = `${execBarPct.toFixed(1)}%`;
@@ -1307,21 +1174,15 @@ function renderReceiptSheet() {
   // Weekend toggle visible on studio view
   const weekendWrap = $('weekend-toggle-wrap');
   if (weekendWrap) {
-    weekendWrap.hidden = state.routeMode === 'unwrap';
+    weekendWrap.hidden = Boolean(gift);
     $('simulate-weekend-toggle').checked = Boolean(state.simulateWeekend);
   }
 
   // Insight text (humanize any Safe Pick ticker prefix)
-  const rawInsight =
-    card?.insight ||
-    state.unwrapPayload?.insightLine ||
-    'Live market price verified via CoinGecko.';
-  $('receipt-insight-text').textContent =
-    (mergedCard.id === 'safe-pick' && symbol && display.humanName)
-      ? rawInsight.replace(new RegExp(`Safe Pick\\s*·\\s*${symbol}`, 'gi'), `Safe Pick · ${display.humanName}`)
-      : rawInsight;
+  $('receipt-insight-text').textContent = gift
+    ? 'The receipt compares prices at wrap time. The card value can change.'
+    : (fairPrice.dataAvailable && card?.insight) || 'Price comparison requires a reference and a quote.';
 
-  // Technical verification block (middle-ellipsized click-to-copy mint at >=12px)
   setMintCopyButtonContent($('tech-mint'), card?.mint || gift?.mint || '');
 
   const routeLabels =
@@ -1330,10 +1191,10 @@ function renderReceiptSheet() {
     (card?.routeLabels?.length ? card.routeLabels : null) ||
     (gift?.quote?.routeLabels?.length ? gift.quote.routeLabels : null) ||
     [];
-  const liqStr = card?.liquidityUsd ? formatCompactLiquidity(card.liquidityUsd) : 'Active DEX';
+  const liqStr = card?.liquidityUsd ? formatCompactLiquidity(card.liquidityUsd) : 'Liquidity unavailable';
   $('tech-route').textContent = routeLabels.length
     ? `${liqStr} · ${routeLabels.join(' → ')}`
-    : `${liqStr} · Jupiter Swap v1`;
+    : 'Route unavailable';
 
   if (simResult) {
     if (simResult.passed) {
@@ -1345,10 +1206,10 @@ function renderReceiptSheet() {
       if (primaryDex) parts.push(primaryDex);
       $('tech-sim-status').textContent = parts.join(' · ');
     } else {
-      $('tech-sim-status').textContent = 'Checked via Mainnet RPC';
+      $('tech-sim-status').textContent = 'Simulation did not pass';
     }
   } else {
-    $('tech-sim-status').textContent = 'Runs 0-cost dry-run on Wrap';
+    $('tech-sim-status').textContent = gift ? 'Simulation unavailable' : 'Checked when wrapped';
   }
 
   const devnetReceipt = gift?.devnetReceipt || state.wrappedResult?.devnetReceipt || null;
@@ -1375,10 +1236,10 @@ function renderReceiptSheet() {
       subtle.textContent = ' · Devnet optional';
       devnetEl.append(primary, subtle);
     } else {
-      devnetEl.textContent = 'Ed25519 Signed';
+      devnetEl.textContent = 'Signature unverified';
     }
   } else {
-    devnetEl.textContent = 'Signed on Wrap';
+    devnetEl.textContent = gift ? 'No signed receipt' : 'Checked when wrapped';
   }
 
   // Provenance pills — strictly actual HTTP 200 endpoints scoped to active asset (zero fabricated claims)
@@ -1435,18 +1296,26 @@ function renderReceiptSheet() {
    Bottom Sheet Open / Close
    ============================================================================ */
 
+const sheetReturn = new WeakMap();
+function syncSheets() {
+  const modal = !$('smart-sheet').hidden || (!$('receipt-sheet').hidden && window.innerWidth < 960);
+  $('receipt-sheet').setAttribute('aria-modal', String(window.innerWidth < 960));
+  document.querySelector('.page-shell').inert = modal;
+  document.body.style.overflow = modal ? 'hidden' : '';
+}
+
 function openSheet(id) {
   const el = $(id);
   if (!el) return;
+  if (el.hidden) sheetReturn.set(el, document.activeElement);
   if (id === 'receipt-sheet') {
     renderReceiptSheet();
     document.body.classList.add('has-receipt-drawer');
   }
   if (id === 'smart-sheet') renderSmartSpendSheet();
   el.hidden = false;
-  if (!(id === 'receipt-sheet' && window.innerWidth >= 960)) {
-    document.body.style.overflow = 'hidden';
-  }
+  syncSheets();
+  el.querySelector('[data-close-sheet]')?.focus({ preventScroll: true });
 }
 
 function closeSheet(id) {
@@ -1456,59 +1325,108 @@ function closeSheet(id) {
   if (id === 'receipt-sheet') {
     document.body.classList.remove('has-receipt-drawer');
   }
-  const anyModalOpen = Array.from(document.querySelectorAll('.sheet-backdrop')).some(
-    (s) => !s.hidden && !(s.id === 'receipt-sheet' && window.innerWidth >= 960)
-  );
-  if (!anyModalOpen) document.body.style.overflow = '';
+  syncSheets();
+  sheetReturn.get(el)?.focus({ preventScroll: true });
+  sheetReturn.delete(el);
 }
 
 function closeAllSheets() {
-  document.querySelectorAll('.sheet-backdrop').forEach((s) => {
-    s.hidden = true;
-  });
-  document.body.classList.remove('has-receipt-drawer');
-  document.body.style.overflow = '';
+  document.querySelectorAll('.sheet-backdrop:not([hidden])').forEach(el => closeSheet(el.id));
 }
 
 /* ============================================================================
    API Calls
    ============================================================================ */
 
-async function fetchCatalog({ animateOdometer = false } = {}) {
-  const params = new URLSearchParams({
-    currency: state.currency,
-    amountUsd: String(state.amountUsd),
-    simulateWeekend: state.simulateWeekend ? '1' : '0',
-  });
-  const res = await fetch(`/api/catalog?${params.toString()}`);
-  if (!res.ok) throw new Error(`Catalog returned ${res.status}`);
-  const rawData = await res.json();
-  const data = await enrichCatalogIfNeeded(rawData);
+function syncWrapButton() {
+  $('wrap-drop-btn').disabled = state.isWrapping || state.catalogPending || state.walletPending || !state.catalog;
+}
 
-  state.catalog = data;
-  state.cards = Array.isArray(data.cards) ? data.cards : [];
-  if (data.fx?.rates) {
-    state.fxRates = { ...DEFAULT_FX, ...data.fx.rates };
-  }
-  if (!state.cards.some((c) => c.id === state.activeCardId) && state.cards.length > 0) {
-    state.activeCardId = state.cards[0].id;
-  }
-
-  renderAmountAndCurrencyControls();
+async function fetchCatalog({ animateOdometer = false, refresh = false } = {}) {
+  const seq = ++state.catalogSequence;
+  state.catalogPending = true;
+  state.catalog = null;
+  syncWrapButton();
+  $('active-foil-card').setAttribute('aria-busy', 'true');
+  $('price-feedback').textContent = 'Checking prices for your amount…';
+  $('retry-quote').hidden = true;
   renderActiveCard({ animateOdometer });
-  if (!$('receipt-sheet').hidden) {
-    renderReceiptSheet();
+  if (!$('receipt-sheet').hidden) renderReceiptSheet();
+  const params = new URLSearchParams({
+    currency: state.currency, amountUsd: String(state.amountUsd),
+    simulateWeekend: state.simulateWeekend ? '1' : '0',
+    ...(refresh ? { forceRefresh: '1' } : {}),
+  });
+  try {
+    const res = await fetch(`/api/catalog?${params}`, { signal: AbortSignal.timeout(18000) });
+    if (!res.ok) throw new Error(res.status === 429 ? 'Prices are busy. Try again in a minute.' : '');
+    const rawData = await res.json();
+    if (seq !== state.catalogSequence) return;
+    if (!Array.isArray(rawData.cards) || !rawData.cards.length ||
+        !rawData.cards.every(c => c?.id && c.mint)) throw new Error();
+    const data = await enrichCatalogIfNeeded(rawData).catch(() => rawData);
+    if (seq !== state.catalogSequence) return;
+    state.catalog = data;
+    state.cards = data.cards;
+    state.fxRates = { ...DEFAULT_FX, ...data.fx?.rates };
+    if (!state.cards.some(c => c.id === state.activeCardId)) state.activeCardId = state.cards[0].id;
+    showStudioError('');
+  } catch (err) {
+    if (seq !== state.catalogSequence) return;
+    $('price-feedback').textContent = err.message?.startsWith('Prices are busy') ? err.message :
+      'Prices unavailable. Your choices are saved here.';
+    $('retry-quote').hidden = false;
+    $('active-foil-card').classList.remove('is-loading');
+    $('card-shield-text').textContent = 'Price pending';
+  } finally {
+    if (seq === state.catalogSequence) {
+      state.catalogPending = false;
+      $('active-foil-card').removeAttribute('aria-busy');
+      if (!state.catalog) $('card-story-line').textContent = 'Refresh for current prices.';
+      syncWrapButton();
+      renderAmountAndCurrencyControls();
+      renderActiveCard();
+      if (!$('receipt-sheet').hidden) renderReceiptSheet();
+    }
   }
 }
 
 async function fetchSmartSpend(address = 'demo') {
+  const sequence = ++state.walletSequence;
+  const selection = state.smartSpend && state.smartSpendAddress === address ? state.selectedPayToken : null;
+  state.smartSpend = null;
+  state.selectedPayToken = null;
+  state.walletPending = true;
+  syncWrapButton();
+  renderSmartSpendStrip();
+  try {
+    const data = await requestSmartSpend(address);
+    if (sequence !== state.walletSequence) return;
+    state.smartSpend = data;
+    state.smartSpendAddress = address;
+    state.selectedPayToken = data.tokens?.find(t => t.mint === selection?.mint && t.selectable) ||
+      data.recommendation || null;
+    renderWalletHeader();
+    renderSmartSpendStrip();
+    if (!$('smart-sheet').hidden) renderSmartSpendSheet();
+  } catch {
+    if (sequence === state.walletSequence) showStudioError('Wallet unavailable. Your preview will use the default currency.');
+  } finally {
+    if (sequence === state.walletSequence) {
+      state.walletPending = false;
+      syncWrapButton();
+    }
+  }
+}
+
+async function requestSmartSpend(address) {
   const params = new URLSearchParams({
     address,
     amountUsd: String(state.amountUsd),
   });
   let data = null;
   try {
-    const res = await fetch(`/api/wallet/smart-spend?${params.toString()}`);
+    const res = await fetch(`/api/wallet/smart-spend?${params.toString()}`, { signal: AbortSignal.timeout(14000) });
     if (res.ok) {
       data = await res.json();
     }
@@ -1524,19 +1442,7 @@ async function fetchSmartSpend(address = 'demo') {
     throw new Error('Unable to load Smart Spare Change right now.');
   }
 
-  state.smartSpend = data;
-
-  // Preserve previous selection if still selectable; otherwise adopt recommendation
-  const stillValid =
-    state.selectedPayToken &&
-    data.tokens?.find((t) => t.mint === state.selectedPayToken.mint && t.selectable);
-  state.selectedPayToken = stillValid || data.recommendation || null;
-
-  renderWalletHeader();
-  renderSmartSpendStrip();
-  if (!$('smart-sheet').hidden) {
-    renderSmartSpendSheet();
-  }
+  return data;
 }
 
 async function activateDemoWallet() {
@@ -1591,12 +1497,13 @@ function showStudioError(msg) {
    ============================================================================ */
 
 async function handleWrapAndDrop() {
-  if (state.isWrapping) return;
+  if (state.isWrapping || state.catalogPending || state.walletPending || !state.catalog) return;
   const card = getActiveCard();
   if (!card) return;
 
   showStudioError('');
   state.isWrapping = true;
+  $('create-view').inert = true;
 
   const btn = $('wrap-drop-btn');
   const overlay = $('envelope-fold-overlay');
@@ -1616,6 +1523,7 @@ async function handleWrapAndDrop() {
 
   const dropBody = {
     cardId: card.id,
+    outputMint: card.mint,
     amountUsd: state.amountUsd,
     currency: state.currency,
     note: noteVal,
@@ -1637,10 +1545,16 @@ async function handleWrapAndDrop() {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(dropBody),
+        signal: AbortSignal.timeout(35000),
       }).then(async (r) => {
         const json = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(json?.error || `Drop failed (${r.status})`);
-        return json;
+        if (!r.ok) {
+          if (r.status === 429) throw new Error(`Please wait ${r.headers.get('Retry-After') || 60}s before wrapping again.`);
+          if (r.status === 409) $('retry-quote').hidden = false;
+          throw new Error(json?.error || 'Could not wrap this preview. Please retry.');
+        }
+        if (!/^[a-z0-9_-]{1,64}$/i.test(json?.gift?.id || '') || json.gift.mint !== card.mint) throw new Error('Could not confirm this gift. Refresh prices.');
+        return { ...json, ...buildGiftUrls(location.origin, json.gift.id) };
       }),
       minFoldDelay,
     ]);
@@ -1653,7 +1567,7 @@ async function handleWrapAndDrop() {
 
     const gift = dropRes.gift;
     const effectiveFairPrice =
-      gift.fairPrice?.dataAvailable ? gift.fairPrice : card.fairPrice || gift.fairPrice;
+      gift.fairPrice;
     const display = formatCardDisplay({ ...card, ...gift, id: gift.cardId || card.id });
     const pngState = {
       giftId: gift.id,
@@ -1681,8 +1595,9 @@ async function handleWrapAndDrop() {
     showStudioError(err?.message || 'Could not wrap gift card right now. Please try again.');
   } finally {
     overlay.classList.remove('is-active');
-    btn.disabled = false;
     state.isWrapping = false;
+    $('create-view').inert = false;
+    syncWrapButton();
   }
 }
 
@@ -1700,11 +1615,9 @@ function formatReadableShareUrl(shareUrl, giftId) {
 
 function renderWrappedView(dropRes, buildSwapRes, renderedPng) {
   const gift = dropRes.gift;
-  const shareUrl = dropRes.shareUrl || `${window.location.origin}/g/${encodeURIComponent(gift.id)}`;
-  const dialToUrl = dropRes.dialToUrl || `https://dial.to/?action=${encodeURIComponent(`solana-action:${dropRes.blinkUrl}`)}`;
-
+  const { shareUrl, dialToUrl } = dropRes;
   const wrappedDisplay = formatCardDisplay({ ...gift, id: gift.cardId });
-  $('wrapped-subtitle').textContent = `${gift.displayAmount || formatMoney(gift.amountUsd)} ${wrappedDisplay.title} gift card · Ready to share`;
+  $('wrapped-subtitle').textContent = `${gift.displayAmount || formatMoney(gift.amountUsd)} ${wrappedDisplay.title} preview · No assets moved`;
   $('wrapped-png-preview').src = renderedPng.dataUrl;
   $('wrapped-png-preview').dataset.giftId = gift.id;
   $('wrapped-png-preview').dataset.pngBytes = String(renderedPng.approxBytes);
@@ -1718,9 +1631,11 @@ function renderWrappedView(dropRes, buildSwapRes, renderedPng) {
   $('open-unwrap-link').href = `/g/${encodeURIComponent(gift.id)}`;
   $('open-dialto-link').href = dialToUrl;
 
-  const fairPart = gift.fairPrice?.status !== 'MARKUP_WARNING' ? 'Fair price verified' : 'Price alert noted';
-  const simPart = buildSwapRes?.simulation?.passed ? 'Route simulated' : 'Route quoted';
-  const receiptPart = dropRes.devnetReceipt?.broadcast ? 'Receipt on-chain' : 'Receipt signed';
+  const fairPart = buildShieldPillLabel(gift.fairPrice);
+  const simPart = buildSwapRes?.simulation?.passed ? 'Route simulated' :
+    buildSwapRes?.simulation ? 'Simulation failed' : gift.quote ? 'Quote only' : 'Route unavailable';
+  const receiptPart = dropRes.devnetReceipt?.broadcast ? 'Devnet receipt'
+    : dropRes.devnetReceipt?.signatureVerified ? 'Signed receipt' : 'Unsigned preview';
   $('verify-summary-text').textContent = `${fairPart} · ${simPart} · ${receiptPart}`;
 
   $('create-view').hidden = true;
@@ -1736,16 +1651,23 @@ async function loadUnwrapView(giftId) {
   $('wrapped-view').hidden = true;
   $('unwrap-view').hidden = false;
   $('unwrap-loading').hidden = false;
+  $('retry-gift').hidden = true;
+  $('unwrap-loading-text').textContent = 'Opening your gift envelope…';
   $('sealed-stage').hidden = true;
   $('revealed-stage').hidden = true;
 
   try {
-    const res = await fetch(`/api/gift/${encodeURIComponent(giftId)}`);
+    const res = await fetch(`/api/gift/${encodeURIComponent(giftId)}`, { signal: AbortSignal.timeout(18000) });
     if (!res.ok) {
-      $('unwrap-loading-text').textContent = 'We could not find that gift card link.';
+      $('unwrap-loading-text').textContent = res.status === 404 ? 'We could not find that gift card link.' : 'Gift temporarily unavailable.';
+      $('retry-gift').hidden = res.status === 404;
       return;
     }
     const payload = await res.json();
+    if (payload?.gift?.id !== giftId || !/^[a-z0-9_-]{1,64}$/i.test(giftId)) {
+      throw new Error('This envelope does not match the link.');
+    }
+    Object.assign(payload, buildGiftUrls(location.origin, giftId));
     const needsCardEnrich =
       payload.liveCard &&
       (extractSparklinePoints(payload.liveCard).length < 2 ||
@@ -1776,14 +1698,15 @@ async function loadUnwrapView(giftId) {
     const sealedDisplay = formatCardDisplay({ ...gift, ...(liveCard || {}), id: gift.cardId || liveCard?.id });
     $('sealed-meta-line').textContent = `For ${recipient} · From ${sender}`;
     $('sealed-heading').textContent = `${gift.displayAmount || formatMoney(gift.amountUsd, gift.currency || 'USD')} ${sealedDisplay.title}`;
-    $('sealed-sub').textContent = `${sealedDisplay.subtitle || 'Real-asset gift slice'} · Fair-Price Shield`;
+    $('sealed-sub').textContent = `${sealedDisplay.subtitle || 'Gift card'} · Preview only`;
 
     populateRevealedGift(payload);
 
     $('unwrap-loading').hidden = true;
     $('sealed-stage').hidden = false;
   } catch {
-    $('unwrap-loading-text').textContent = 'Could not load gift card. Please refresh and try again.';
+    $('unwrap-loading-text').textContent = 'Could not load this card.';
+    $('retry-gift').hidden = false;
   }
 }
 
@@ -1795,7 +1718,7 @@ function populateRevealedGift(payload) {
   $('rev-brand-name').textContent = revDisplay.title;
   $('rev-brand-sub').textContent = revDisplay.subtitle;
 
-  const fairPrice = liveCard?.fairPrice || gift.fairPrice;
+  const fairPrice = liveCard?.fairPrice;
   const shieldEl = $('rev-shield-pill');
   shieldEl.className = `shield-pill ${shieldColorClass(fairPrice)}`;
   $('rev-shield-text').textContent = buildShieldPillLabel(fairPrice);
@@ -1808,14 +1731,17 @@ function populateRevealedGift(payload) {
   );
   $('rev-story-line').textContent =
     extractStoryLine(liveCard, gift.amountUsd || 10, 'USD') ||
-    'Live market price tracked via CoinGecko';
+    'Current price unavailable';
 
   $('rev-live-value').textContent = `$${Number(currentValueUsd ?? gift.amountUsd ?? 10).toFixed(2)}`;
   const pct = Number(valueChangePct || 0);
   const deltaEl = $('rev-value-delta');
   deltaEl.classList.remove('is-negative', 'is-neutral');
   deltaEl.textContent = '';
-  if (Math.abs(pct) < 0.01) {
+  if (!payload.valuationAvailable) {
+    deltaEl.textContent = 'Original amount';
+    deltaEl.classList.add('is-neutral');
+  } else if (Math.abs(pct) < 0.01) {
     deltaEl.textContent = 'Live value';
     deltaEl.classList.add('is-neutral');
   } else {
@@ -1831,7 +1757,7 @@ function populateRevealedGift(payload) {
   }
   $('rev-gift-id').textContent = `#${gift.id}`;
 
-  $('rev-note-text').textContent = `“${gift.note || 'A real slice of the market, wrapped for you.'}”`;
+  $('rev-note-text').textContent = `“${gift.note || 'A little piece of the market to follow.'}”`;
   $('rev-insight-line').textContent = insightLine || '';
   $('rev-dialto-link').href =
     typeof dialToUrl === 'string' && /^https:\/\//i.test(dialToUrl) ? dialToUrl : '#';
@@ -1884,9 +1810,10 @@ async function copyTextWithFeedback(text, btnEl, defaultLabel) {
 
 function selectCardById(cardId) {
   if (!state.cards.some((c) => c.id === cardId)) return;
-  if (state.activeCardId === cardId) return;
+  if (state.activeCardId === cardId || state.isWrapping) return;
   state.activeCardId = cardId;
   renderActiveCard({ animateSwap: true });
+  if (!$('receipt-sheet').hidden) renderReceiptSheet();
 }
 
 function stepCard(delta) {
@@ -1897,6 +1824,8 @@ function stepCard(delta) {
 }
 
 function wireEvents() {
+  $('retry-quote').addEventListener('click', () => fetchCatalog({ refresh: true }));
+  $('retry-gift').addEventListener('click', () => loadUnwrapView(state.unwrapGiftId));
   // Tilt interactions
   bindFoilTilt($('active-foil-card'));
   bindFoilTilt($('revealed-foil-card'));
@@ -1971,9 +1900,10 @@ function wireEvents() {
     if (!btn) return;
     const nextAmt = Number(btn.dataset.amount);
     if (!PRESET_AMOUNTS.includes(nextAmt) || nextAmt === state.amountUsd) return;
+    if (state.isWrapping) return;
     state.amountUsd = nextAmt;
     renderAmountAndCurrencyControls();
-    renderActiveCard({ animateOdometer: true });
+    fetchCatalog({ animateOdometer: true });
     if (state.walletMode !== 'none') {
       fetchSmartSpend(state.walletAddress || 'demo').catch(() => {});
     }
@@ -1985,6 +1915,7 @@ function wireEvents() {
     if (!btn) return;
     const nextCurrency = btn.dataset.currency;
     if (!CURRENCY_SPECS[nextCurrency] || nextCurrency === state.currency) return;
+    if (state.isWrapping) return;
     state.currency = nextCurrency;
     renderAmountAndCurrencyControls();
     renderActiveCard({ animateOdometer: true });
@@ -2040,8 +1971,13 @@ function wireEvents() {
   });
   $('wrapped-receipt-btn').addEventListener('click', () => openSheet('receipt-sheet'));
   $('wrap-another-btn').addEventListener('click', () => {
+    state.wrappedResult = null;
+    state.wrappedPng = null;
+    state.lastBuildSwap = null;
     $('wrapped-view').hidden = true;
     $('create-view').hidden = false;
+    closeAllSheets();
+    fetchCatalog();
   });
 
   // Click-to-copy Asset Mint button inside Fair-Price Receipt sheet
@@ -2098,12 +2034,7 @@ function wireEvents() {
   // Weekend Markup interactive toggle inside Fair-Price Receipt sheet
   $('simulate-weekend-toggle').addEventListener('change', async (e) => {
     state.simulateWeekend = Boolean(e.target.checked);
-    try {
-      await fetchCatalog({ animateOdometer: false });
-      renderReceiptSheet();
-    } catch {
-      // Keep previous catalog state on transient error
-    }
+    await fetchCatalog();
   });
 
   // Close sheet buttons, backdrop clicks, Escape key
@@ -2117,6 +2048,7 @@ function wireEvents() {
     });
   });
 
+  window.matchMedia('(min-width: 960px)').addEventListener('change', syncSheets);
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeAllSheets();
   });
@@ -2126,7 +2058,8 @@ async function init() {
   const match = window.location.pathname.match(/^\/g\/([^/]+)\/?$/);
   if (match) {
     state.routeMode = 'unwrap';
-    state.unwrapGiftId = decodeURIComponent(match[1]);
+    try { state.unwrapGiftId = decodeURIComponent(match[1]); }
+    catch { state.unwrapGiftId = 'invalid-link'; }
   }
 
   wireEvents();
@@ -2145,11 +2078,10 @@ async function init() {
   if (qCard) state.activeCardId = qCard.toLowerCase();
   if (qCur && CURRENCY_SPECS[qCur]) state.currency = qCur;
 
-  try {
-    await fetchCatalog({ animateOdometer: false });
-  } catch (err) {
-    showStudioError('Live market feed is momentarily slow. Please refresh in a moment.');
-  }
+  const qAmount = Number(qp.get('amountUsd'));
+  if (PRESET_AMOUNTS.includes(qAmount)) state.amountUsd = qAmount;
+  renderAmountAndCurrencyControls();
+  await fetchCatalog();
 }
 
 init();

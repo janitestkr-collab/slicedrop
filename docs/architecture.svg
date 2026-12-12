@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 364" width="880" height="364" role="img" aria-labelledby="slicedrop-arch-title slicedrop-arch-desc">
   <title id="slicedrop-arch-title">SliceDrop Architecture</title>
-  <desc id="slicedrop-arch-desc">Consumer gift card studio routes gift wrapping through the Cloudflare Worker Fair-Price Shield, verifies live CoinGecko Analyst and Jupiter v1 quotes, persists Ed25519 Devnet receipts in KV, and serves Solana Actions v2.1.3 Blinks.</desc>
+  <desc id="slicedrop-arch-desc">The gift studio compares a CoinGecko reference with a Jupiter quote, saves a card and its price receipt, and exposes a Solana Action. A configured signer can add a Devnet memo.</desc>
   <defs>
     <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
       <polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/>
@@ -19,7 +19,7 @@
 
   <!-- Header -->
   <text x="28" y="32" fill="#2d3142" font-size="20" font-weight="400" font-family="'Instrument Serif', Georgia, 'Times New Roman', serif">SliceDrop Architecture</text>
-  <text x="852" y="30" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="end">Cloudflare Workers · CoinGecko Analyst · Solana Actions v2.1.3</text>
+  <text x="852" y="30" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="end">Cloudflare Workers · CoinGecko · Solana Actions v2.1.3</text>
 
   <!-- 2. Trust Zone (painted before arrows and nodes) -->
   <rect x="224" y="56" width="416" height="248" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
@@ -68,7 +68,7 @@
   <rect x="248" y="94" width="32" height="12" rx="2" fill="none" stroke="rgba(191,69,32,0.45)" stroke-width="0.8"/>
   <text x="264" y="103" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">CORE</text>
   <text x="322" y="128" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif" text-anchor="middle">Fair-Price Shield</text>
-  <text x="322" y="144" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">/api/catalog · /drop</text>
+  <text x="322" y="144" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">/api/gift/drop</text>
 
   <!-- Node 3: CoinGecko & Jupiter (external) -->
   <rect x="688" y="88" width="164" height="72" rx="6" fill="#f5f5f5"/>
@@ -76,7 +76,7 @@
   <rect x="696" y="94" width="28" height="12" rx="2" fill="none" stroke="rgba(79,93,117,0.40)" stroke-width="0.8"/>
   <text x="710" y="103" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">API</text>
   <text x="770" y="128" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif" text-anchor="middle">CoinGecko &amp; Jupiter</text>
-  <text x="770" y="144" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">Analyst RWA + Swap v1</text>
+  <text x="770" y="144" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">RWA + Swap v1</text>
 
   <!-- Node 4: Ed25519 Memo & KV (store) -->
   <rect x="240" y="216" width="164" height="72" rx="6" fill="#f5f5f5"/>
@@ -84,7 +84,7 @@
   <rect x="248" y="222" width="36" height="12" rx="2" fill="none" stroke="rgba(79,93,117,0.40)" stroke-width="0.8"/>
   <text x="266" y="231" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">STATE</text>
   <text x="322" y="256" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif" text-anchor="middle">Ed25519 Memo &amp; KV</text>
-  <text x="322" y="272" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">Devnet Receipt + KV</text>
+  <text x="322" y="272" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">Optional Devnet memo</text>
 
   <!-- Node 5: Actions v2.1.3 (backend) -->
   <rect x="460" y="216" width="164" height="72" rx="6" fill="#f5f5f5"/>
@@ -113,8 +113,8 @@
   <text x="320" y="344" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">External Market API</text>
 
   <line x1="484" y1="341" x2="508" y2="341" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="4,3"/>
-  <text x="516" y="344" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0-Cost RPC Dry-Run</text>
+  <text x="516" y="344" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">RPC simulation</text>
 
   <rect x="676" y="335" width="12" height="12" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
-  <text x="696" y="344" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">Focal Shield Engine</text>
+  <text x="696" y="344" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">Price check</text>
 </svg>

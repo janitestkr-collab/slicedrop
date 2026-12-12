@@ -69,7 +69,7 @@ export const CANONICAL_GIFT_CARDS = Object.freeze([
     accentHex: '#10B981',
     isProtectedInvestment: true,
     weekendSafeAlternative: false,
-    defaultNote: 'Happy birthday! Real Nvidia.',
+    defaultNote: 'Happy birthday, chip fan!',
   }),
   Object.freeze({
     id: 'gold',
@@ -88,7 +88,7 @@ export const CANONICAL_GIFT_CARDS = Object.freeze([
     accentHex: '#C99B3B',
     isProtectedInvestment: true,
     weekendSafeAlternative: true,
-    defaultNote: 'Golden wishes, real gold!',
+    defaultNote: 'Golden wishes for you!',
   }),
   Object.freeze({
     id: 'tsla',
@@ -145,7 +145,7 @@ export const CANONICAL_GIFT_CARDS = Object.freeze([
     accentHex: '#6366F1',
     isProtectedInvestment: false,
     weekendSafeAlternative: false,
-    defaultNote: 'A vetted Safe Pick for you!',
+    defaultNote: 'A pick from today’s list!',
   }),
 ]);
 
@@ -157,7 +157,7 @@ export const PRESET_AMOUNTS_USD = Object.freeze([5, 10, 25]);
 
 export const SUPPORTED_CURRENCIES = Object.freeze({
   USD: Object.freeze({ code: 'USD', symbol: '$', decimals: 2, label: 'USD' }),
-  KRW: Object.freeze({ code: 'KRW', symbol: '₩', decimals: 0, label: 'KRW' }),
+  KRW: Object.freeze({ code: 'KRW', symbol: '\u20a9', decimals: 0, label: 'KRW' }),
   EUR: Object.freeze({ code: 'EUR', symbol: '€', decimals: 2, label: 'EUR' }),
   JPY: Object.freeze({ code: 'JPY', symbol: '¥', decimals: 0, label: 'JPY' }),
 });
@@ -169,12 +169,7 @@ export const DEFAULT_FX_RATES = Object.freeze({
   JPY: 156,
 });
 
-export const FAIR_PRICE_THRESHOLDS = Object.freeze({
-  DISCOUNT_PCT: -0.5,
-  FAIR_MAX_PCT: 0.75,
-  ELEVATED_MAX_PCT: 1.5,
-  MARKUP_WARN_PCT: 1.5,
-});
+export { FAIR_PRICE_THRESHOLDS } from '../../public/fair-price.js';
 
 export const GIFT_KV_TTL_SECONDS = 30 * 24 * 60 * 60; // 30 days
 
@@ -248,8 +243,9 @@ export function normalizeCurrency(raw) {
 
 export function validateAmountUsd(raw, fallback = 10) {
   if (raw === undefined || raw === null || raw === '') return fallback;
-  const n = Number(raw);
-  if (!Number.isFinite(n) || n < 1 || n > 500) {
+  const decimal = typeof raw === 'string' || typeof raw === 'number' ? String(raw).trim() : '';
+  const n = Number(decimal);
+  if (!/^\d+(?:\.\d{1,2})?$/.test(decimal) || !Number.isFinite(n) || n < 1 || n > 500) {
     throw new InputValidationError('Gift amount must be between $1 and $500 USD.');
   }
   return Math.round(n * 100) / 100;

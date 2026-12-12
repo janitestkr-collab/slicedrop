@@ -125,7 +125,7 @@ await runTest('1. Live getLiveCatalog() returns 5 Jupiter-routable cards, sparkl
   });
   assert.equal(krwCatalog.cached, true, 'Second catalog call should hit 90s cache');
   assert.equal(krwCatalog.currency, 'KRW');
-  assert.ok(krwCatalog.formattedGiftAmount.startsWith('₩'));
+  assert.ok(krwCatalog.formattedGiftAmount.startsWith('\u20a9'));
 
   // Verify getCardById helper
   const goldCard = await getCardById({ cardId: 'gold', currency: 'EUR' });
@@ -143,7 +143,7 @@ await runTest('1. Live getLiveCatalog() returns 5 Jupiter-routable cards, sparkl
       .join(' | ')
   );
   console.log(
-    `   Live FX: 1 USD = ₩${liveCatalog.fx.rates.KRW} | €${liveCatalog.fx.rates.EUR} | ¥${liveCatalog.fx.rates.JPY} | Provenance entries: ${liveCatalog.provenance.length}`
+    `   Live FX: 1 USD = \u20a9${liveCatalog.fx.rates.KRW} | €${liveCatalog.fx.rates.EUR} | ¥${liveCatalog.fx.rates.JPY} | Provenance entries: ${liveCatalog.provenance.length}`
   );
 });
 

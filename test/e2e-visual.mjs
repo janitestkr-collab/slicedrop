@@ -13,14 +13,14 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..');
-const SCREENSHOT_DIR = path.join(PROJECT_ROOT, 'docs', 'screenshots');
+const SCREENSHOT_DIR = process.env.SLICEDROP_CAPTURE_DIR || path.join(PROJECT_ROOT, 'docs', 'screenshots');
 
 const BASE_URL = (
   process.env.SLICEDROP_URL || 'https://slicedrop.quiet-ledger-27a12e8884b5.workers.dev'
 ).replace(/\/+$/, '');
 
 const CHROME_PATH =
-  process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+  process.env.CHROME_PATH || (process.env.ProgramFiles ? path.join(process.env.ProgramFiles, 'Google', 'Chrome', 'Application', 'chrome.exe') : 'google-chrome');
 const TMP_ROOT = process.env.SLICEDROP_TMP_DIR || process.env.TEMP || process.env.TMP || os.tmpdir();
 
 const FORBIDDEN_JARGON_RE =
@@ -206,15 +206,20 @@ async function runPreChecks() {
   assert.equal(healthRes.status, 200, 'GET /api/health must return 200');
   const health = await healthRes.json();
   assert.equal(health.ok, true, 'health.ok must be true');
-  assert.equal(health.kvBacked, true, 'health.kvBacked must be true on live Worker');
-  assert.equal(health.devnetSignerConfigured, true, 'health.devnetSignerConfigured must be true');
+  if (process.env.SLICEDROP_PREVIEW === '1' && new URL(BASE_URL).hostname === '127.0.0.1') {
+    assert.equal(health.kvBacked, false, 'Preview must use memory only');
+    assert.equal(health.devnetSignerConfigured, false, 'Preview must use ephemeral signing');
+  } else {
+    assert.equal(health.kvBacked, true, 'health.kvBacked must be true on live Worker');
+    assert.equal(health.devnetSignerConfigured, true, 'health.devnetSignerConfigured must be true');
+  }
 
   const catRes = await fetch(`${BASE_URL}/api/catalog?currency=USD&amountUsd=10&simulateWeekend=0`);
   assert.equal(catRes.status, 200, 'GET /api/catalog must return 200');
   const catalog = await catRes.json();
   assert.equal(catalog.cards?.length, 5, 'Catalog must contain 5 cards');
   assert.equal(catalog.attribution?.text, 'Data powered by CoinGecko');
-  console.log(`PASS pre-check: health OK (kv=true, devnetSigner=true), catalog=5 cards, tier=${catalog.tier}`);
+  console.log(`PASS pre-check: health OK (kv=${health.kvBacked}, devnetSigner=${health.devnetSignerConfigured}), catalog=5 cards, tier=${catalog.tier}`);
 }
 
 async function verifyBlinkChaining(giftId) {
@@ -346,7 +351,7 @@ async function main() {
     await sleep(220);
 
     const krwAmount = await cdp.evaluate(`document.getElementById('card-display-amount')?.textContent?.trim()`);
-    assert.ok(krwAmount?.startsWith('₩'), `Expected KRW ₩ amount, got: ${krwAmount}`);
+    assert.ok(krwAmount?.startsWith('\u20a9'), `Expected KRW \u20a9 amount, got: ${krwAmount}`);
 
     await cdp.click('#wallet-action-btn');
     await cdp.waitFor(
@@ -381,7 +386,7 @@ async function main() {
         lockedCount: locked.length,
         hasBestBadge: sheetText.includes('Best to pay with'),
         hasProtectedBadge: sheetText.includes('Investment — protected'),
-        hasKrwSavings: tokenListText.includes('Saves ~₩'),
+        hasKrwSavings: tokenListText.includes('Saves ~\u20a9'),
         hasMixedUsd: tokenListText.includes('$'),
       };
     })()`);
@@ -389,7 +394,7 @@ async function main() {
     assert.ok(s2.lockedCount >= 2, `Expected >=2 locked protected investments, got ${s2.lockedCount}`);
     assert.equal(s2.hasBestBadge, true, 'Expected "Best to pay with" badge');
     assert.equal(s2.hasProtectedBadge, true, 'Expected "Investment — protected" badge');
-    assert.equal(s2.hasKrwSavings, true, 'Expected KRW-formatted savings ("Saves ~₩...") inside sheet');
+    assert.equal(s2.hasKrwSavings, true, 'Expected KRW-formatted savings ("Saves ~\u20a9...") inside sheet');
     assert.equal(s2.hasMixedUsd, false, 'Must not mix USD "$" symbols inside KRW payment sheet');
 
     await cdp.screenshot(path.join(SCREENSHOT_DIR, '02-smart-spend-fx.png'));
@@ -401,7 +406,8 @@ async function main() {
     await cdp.click('[data-close-sheet="smart-sheet"]');
     await sleep(120);
     await cdp.click('#currency-group [data-currency="USD"]');
-    await sleep(180);
+    await cdp.waitFor(() => !document.getElementById('wrap-drop-btn').disabled,
+      { label: 'USD quote and payment refresh' });
 
     await cdp.click('#wrap-drop-btn');
     await cdp.waitFor(

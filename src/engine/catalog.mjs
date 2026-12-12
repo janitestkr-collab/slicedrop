@@ -83,7 +83,7 @@ export async function getLiveCatalog({
   const simWeekend = Boolean(simulateWeekend);
 
   const store = createGiftStore(env);
-  const cacheKey = `catalog:v1:amt=${cleanAmountUsd.toFixed(2)}:wknd=${simWeekend ? '1' : '0'}`;
+  const cacheKey = `catalog:v2:amt=${cleanAmountUsd.toFixed(2)}:wknd=${simWeekend ? '1' : '0'}`;
 
   if (!forceRefresh) {
     const cached = await store.getCachedJson(cacheKey);
@@ -93,8 +93,8 @@ export async function getLiveCatalog({
   }
 
   const cgClient = createCoinGeckoClient(env);
-  const rawCacheKey = `catalog:v1:raw:amt=${cleanAmountUsd.toFixed(2)}`;
-  const sharedBaseKey = 'catalog:v1:shared-base';
+  const rawCacheKey = `catalog:v2:raw:amt=${cleanAmountUsd.toFixed(2)}`;
+  const sharedBaseKey = 'catalog:v2:shared-base';
   let rawBundle = !forceRefresh ? await store.getCachedJson(rawCacheKey) : null;
 
   if (!rawBundle) {
@@ -327,30 +327,15 @@ export async function getCardById({
   const rawSearch = String(cardId || '').trim();
   const store = createGiftStore(env);
 
-  // Fast path: reuse any warm cached catalog (exact amount first, then $10 base) -> 0 external fetches
+  // Quotes are only reusable at the requested amount and preview setting.
   if (!forceRefresh) {
-    const candidateKeys = [
-      `catalog:v1:amt=${cleanAmountUsd.toFixed(2)}:wknd=${simWeekend ? '1' : '0'}`,
-      `catalog:v1:amt=10.00:wknd=${simWeekend ? '1' : '0'}`,
-      `catalog:v1:amt=10.00:wknd=0`,
-    ];
-    const seenKeys = new Set();
-    for (const key of candidateKeys) {
-      if (seenKeys.has(key)) continue;
-      seenKeys.add(key);
-      const cached = await store.getCachedJson(key);
-      if (!cached || !Array.isArray(cached.cards) || cached.cards.length === 0) continue;
-
-      const found =
-        cached.cards.find((c) => targetId && c.id === targetId) ||
-        cached.cards.find(
-          (c) =>
-            rawSearch &&
-            (c.mint === rawSearch || String(c.symbol || '').toLowerCase() === rawSearch.toLowerCase())
-        ) ||
-        null;
-      if (!found) continue;
-
+    const key = `catalog:v2:amt=${cleanAmountUsd.toFixed(2)}:wknd=${simWeekend ? '1' : '0'}`;
+    const cached = await store.getCachedJson(key);
+    const cards = Array.isArray(cached?.cards) ? cached.cards : [];
+    const found = cards.find(c => targetId && c.id === targetId) ||
+      cards.find(c => rawSearch && (c.mint === rawSearch ||
+        String(c.symbol || '').toLowerCase() === rawSearch.toLowerCase()));
+    if (found) {
       const rates = cached.fx?.rates || {};
       const fairPrice =
         Boolean(cached.simulateWeekend) === simWeekend && found.fairPrice
@@ -387,8 +372,10 @@ export async function getCardById({
     }
   }
 
-  // Cold single-card lightweight path (1-3 subrequests max; never rebuilds 5-card catalog inside /drop)
+  // Keep the rotating pick pinned to the last catalog rather than silently substituting JUP.
+  const shared = targetId === 'safe-pick' ? await store.getCachedJson('catalog:v2:shared-base') : null;
   const canonical =
+    shared?.cardTemplates?.find(c => c.id === targetId) ||
     (targetId ? getCanonicalCard(targetId) : null) ||
     getCanonicalCard(rawSearch) ||
     null;
@@ -401,29 +388,29 @@ export async function getCardById({
 
   const simpleRef = canonical.coingeckoId ? fxData.referencePrices?.[canonical.coingeckoId] : null;
   let referencePriceUsd = Number(simpleRef?.usd) > 0 ? Number(simpleRef.usd) : 0;
-  let executionPriceUsd = referencePriceUsd;
+  let executionPriceUsd = 0;
+  let dexPriceUsd = 0;
   let priceImpactPct = 0;
   let change24hPct = simpleRef?.change24hPct ?? null;
 
-  if (referencePriceUsd <= 0) {
-    const detail = await cgClient
-      .getRwaDetailAndTickers(canonical, {
-        amountUsd: cleanAmountUsd,
-        forceRefresh,
-        prefetched: {
-          fxData,
-          rwaList: { itemsByMint: {}, itemsByCardId: {}, marketsByCoinId: {}, analystById: {} },
-        },
-      })
-      .catch(() => null);
-    if (detail) {
-      provenance.push(...(detail.provenance || []));
-      referencePriceUsd = Number(detail.referencePriceUsd) || 0;
-      executionPriceUsd = Number(detail.executionPriceUsd) || referencePriceUsd;
-      priceImpactPct = Number(detail.priceImpactPct) || 0;
-      if (detail.change24hPct !== null && detail.change24hPct !== undefined) {
-        change24hPct = detail.change24hPct;
-      }
+  const detail = await cgClient
+    .getRwaDetailAndTickers(canonical, {
+      amountUsd: cleanAmountUsd,
+      forceRefresh,
+      prefetched: {
+        fxData,
+        rwaList: { itemsByMint: {}, itemsByCardId: {}, marketsByCoinId: {}, analystById: {} },
+      },
+    })
+    .catch(() => null);
+  if (detail) {
+    provenance.push(...(detail.provenance || []));
+    referencePriceUsd = Number(detail.referencePriceUsd) || referencePriceUsd;
+    executionPriceUsd = detail.jupiterRoutable ? Number(detail.executionPriceUsd) || 0 : 0;
+    dexPriceUsd = Number(detail.dexPriceUsd) || 0;
+    priceImpactPct = Number(detail.priceImpactPct) || 0;
+    if (detail.change24hPct !== null && detail.change24hPct !== undefined) {
+      change24hPct = detail.change24hPct;
     }
   }
 
@@ -446,7 +433,8 @@ export async function getCardById({
     formattedPrice: formatCurrency(priceUsd, cleanCurrency, rates),
     priceUsd,
     referencePriceUsd,
-    dexPriceUsd: executionPriceUsd,
+    dexPriceUsd,
+    jupiterRoutable: executionPriceUsd > 0,
     executionPriceUsd: fairPrice.executionPriceUsd,
     rawExecutionPriceUsd: executionPriceUsd,
     priceImpactPct,

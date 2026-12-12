@@ -918,7 +918,11 @@ export function createCoinGeckoClient(env = {}) {
     });
     if (jupRes.provenance) localProv.push(jupRes.provenance);
 
-    const jupiterRoutable = Boolean(jupRes.ok && jupRes.quote);
+    const jupiterRoutable = Boolean(
+      jupRes.ok && Number.isFinite(Number(jupRes.quote?.outAmount)) && Number(jupRes.quote?.outAmount) > 0 &&
+      jupRes.quote.outputMint === card.mint && jupRes.quote.inputMint === SOLANA_CONSTANTS.USDC_MINT &&
+      Number(jupRes.quote.inAmount) === inAmountUsdcRaw
+    );
     const outAmountRaw = jupiterRoutable ? String(jupRes.quote.outAmount) : '0';
     const outUiAmount = jupiterRoutable
       ? Number(outAmountRaw) / 10 ** decimals
@@ -929,7 +933,7 @@ export function createCoinGeckoClient(env = {}) {
       toFiniteNumber(cgMarket?.currentPriceUsd, null) ??
       0;
     const executionPriceUsd =
-      jupiterRoutable && outUiAmount > 0 ? amountUsd / outUiAmount : dexPriceUsd;
+      jupiterRoutable && outUiAmount > 0 ? amountUsd / outUiAmount : 0;
 
     // Jupiter Swap v1 `priceImpactPct` is a decimal ratio (e.g. 0.0029 => 0.29%)
     const priceImpactPct = jupiterRoutable
@@ -963,7 +967,7 @@ export function createCoinGeckoClient(env = {}) {
       tickers = [
         {
           venue: routeLabels[0] || 'Solana DEX',
-          lastUsd: roundTo(executionPriceUsd, 6),
+          lastUsd: roundTo(executionPriceUsd || dexPriceUsd, 6),
           volumeUsd: toFiniteNumber(gtToken?.volume24hUsd, null),
         },
       ];

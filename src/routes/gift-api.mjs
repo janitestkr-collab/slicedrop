@@ -24,6 +24,8 @@ import {
   sha256HexShort,
   buildMemoPayload,
 } from '../contracts/gift-schema.mjs';
+import { buildGiftUrls } from '../../public/gift-links.js';
+export { buildGiftUrls };
 import { getLiveCatalog, getCardById } from '../engine/catalog.mjs';
 import { evaluateFairPrice } from '../engine/fair-price.mjs';
 import { analyzeSmartSpareChange } from '../engine/smart-spend.mjs';
@@ -81,15 +83,6 @@ export function resolveRequestOrigin(request, env = {}) {
   return fallback.replace(/\/+$/, '');
 }
 
-export function buildGiftUrls(origin, giftId) {
-  const cleanOrigin = String(origin || '').replace(/\/+$/, '');
-  const encodedId = encodeURIComponent(String(giftId || ''));
-  const shareUrl = `${cleanOrigin}/g/${encodedId}`;
-  const blinkUrl = `${cleanOrigin}/api/actions/gift/${encodedId}`;
-  const dialToUrl = `https://dial.to/?action=${encodeURIComponent(`solana-action:${blinkUrl}`)}`;
-  return { shareUrl, blinkUrl, dialToUrl };
-}
-
 function parseBoolParam(value) {
   if (typeof value === 'boolean') return value;
   const s = String(value ?? '').trim().toLowerCase();
@@ -145,13 +138,8 @@ export function extractReferencePriceUsd(liveCard) {
 }
 
 function extractExecutionPriceUsd(liveCard) {
-  const candidates = [
-    liveCard?.executionPriceUsd,
-    liveCard?.fairPrice?.executionPriceUsd,
-    liveCard?.dexPriceUsd,
-    liveCard?.referencePriceUsd,
-    liveCard?.priceUsd,
-  ];
+  if (!liveCard?.jupiterRoutable) return 0;
+  const candidates = [liveCard.rawExecutionPriceUsd, liveCard.fairPrice?.rawExecutionPriceUsd];
   for (const c of candidates) {
     const n = Number(c);
     if (Number.isFinite(n) && n > 0) return n;
@@ -162,12 +150,12 @@ function extractExecutionPriceUsd(liveCard) {
 export function computeGiftLiveValue(gift, liveCard) {
   const amountUsd = Number(gift?.amountUsd || 10);
   const mintMatches = Boolean(
-    liveCard && (!gift?.mint || !liveCard?.mint || liveCard.mint === gift.mint)
+    liveCard && (!gift?.mint || liveCard.mint === gift.mint)
   );
   const livePriceUsd = mintMatches
     ? extractReferencePriceUsd(liveCard) || extractExecutionPriceUsd(liveCard)
     : 0;
-  const purchasePriceUsd = Number(gift?.purchasePriceUsd || gift?.referencePriceUsd || 0);
+  const purchasePriceUsd = Number(gift?.purchasePriceUsd ?? gift?.referencePriceUsd ?? 0);
   const estimatedSlices = Number(gift?.estimatedSlices || 0);
 
   let currentValueUsd = amountUsd;
@@ -180,7 +168,8 @@ export function computeGiftLiveValue(gift, liveCard) {
   const valueChangePct =
     amountUsd > 0 ? round2(((currentValueUsd - amountUsd) / amountUsd) * 100) : 0;
 
-  return { currentValueUsd, valueChangePct, livePriceUsd };
+  const valuationAvailable = livePriceUsd > 0 && (estimatedSlices > 0 || purchasePriceUsd > 0);
+  return { currentValueUsd, valueChangePct, livePriceUsd, valuationAvailable };
 }
 
 function buildInsightLine({ gift, currentValueUsd, valueChangePct, liveCard }) {
@@ -192,7 +181,7 @@ function buildInsightLine({ gift, currentValueUsd, valueChangePct, liveCard }) {
   }
   if (Number.isFinite(change24h)) {
     const cSign = change24h >= 0 ? '+' : '';
-    return `${brand} slice tracks live at $${currentValueUsd.toFixed(2)} (${cSign}${change24h.toFixed(2)}% in 24h) — verified by Fair-Price Shield.`;
+    return `${brand} slice tracks live at $${currentValueUsd.toFixed(2)} (${cSign}${change24h.toFixed(2)}% in 24h).`;
   }
   return `${brand} gift card is live at $${currentValueUsd.toFixed(2)} — backed by CoinGecko reference pricing.`;
 }
@@ -524,14 +513,11 @@ export async function handleGiftApiRequest(request, env = {}, ctx = {}) {
         ? await getCardById({ cardId: card.id, env, amountUsd, simulateWeekend }).catch(() => null)
         : null;
     const effectiveCard = liveCard || card;
-    const targetMint =
-      body.outputMint && isValidSolanaAddress(body.outputMint)
-        ? body.outputMint.trim()
-        : effectiveCard.mint;
-    const targetDecimals =
-      body.outputMint && isValidSolanaAddress(body.outputMint)
-        ? card.decimals
-        : effectiveCard.decimals ?? card.decimals;
+    if (body.outputMint != null && String(body.outputMint).trim() !== effectiveCard.mint) {
+      throw new InputValidationError('This card has changed. Refresh the price and choose it again.', 409);
+    }
+    const targetMint = effectiveCard.mint;
+    const targetDecimals = effectiveCard.decimals ?? card.decimals;
 
     const quote = await quoteJupiterForUsd({
       inputMint: payToken.mint,
@@ -539,7 +525,6 @@ export async function handleGiftApiRequest(request, env = {}, ctx = {}) {
       outputMint: targetMint,
       outputDecimals: targetDecimals,
       amountUsd,
-      payTokenPriceUsd: body.payTokenPriceUsd,
       slippageBps: body.slippageBps || 100,
       env,
     });
@@ -592,14 +577,11 @@ export async function handleGiftApiRequest(request, env = {}, ctx = {}) {
         ? await getCardById({ cardId: card.id, env, amountUsd, simulateWeekend }).catch(() => null)
         : null;
     const effectiveCard = liveCard || card;
-    const targetMint =
-      body.outputMint && isValidSolanaAddress(body.outputMint)
-        ? body.outputMint.trim()
-        : effectiveCard.mint;
-    const targetDecimals =
-      body.outputMint && isValidSolanaAddress(body.outputMint)
-        ? card.decimals
-        : effectiveCard.decimals ?? card.decimals;
+    if (body.outputMint != null && String(body.outputMint).trim() !== effectiveCard.mint) {
+      throw new InputValidationError('This card has changed. Refresh the price and choose it again.', 409);
+    }
+    const targetMint = effectiveCard.mint;
+    const targetDecimals = effectiveCard.decimals ?? card.decimals;
 
     const swapResult = await buildAndSimulateJupiterSwap({
       inputMint: payToken.mint,
@@ -607,7 +589,6 @@ export async function handleGiftApiRequest(request, env = {}, ctx = {}) {
       outputMint: targetMint,
       outputDecimals: targetDecimals,
       amountUsd,
-      payTokenPriceUsd: body.payTokenPriceUsd,
       userPublicKey: body.userPublicKey,
       simulateOnly,
       slippageBps: body.slippageBps || 100,
@@ -689,12 +670,16 @@ export async function handleGiftApiRequest(request, env = {}, ctx = {}) {
         }
       : canonicalCard;
 
+    if (body.outputMint != null && String(body.outputMint).trim() !== card.mint) {
+      throw new InputValidationError('This pick has changed. Refresh the cards and choose it again.', 409);
+    }
+
     // Run server-verified Mainnet Jupiter Swap v1 simulation directly (never trust client-supplied proof)
     let liveQuote = null;
     let verifiedMainnetSim = null;
     const simInput =
       validUserPubkey && payToken.mint !== card.mint
-        ? { mint: payToken.mint, decimals: payToken.decimals, priceUsd: body.payTokenPriceUsd }
+        ? { mint: payToken.mint, decimals: payToken.decimals }
         : { mint: SOLANA_CONSTANTS.USDC_MINT, decimals: SOLANA_CONSTANTS.USDC_DECIMALS, priceUsd: 1 };
 
     try {
@@ -771,7 +756,7 @@ export async function handleGiftApiRequest(request, env = {}, ctx = {}) {
 
     const referencePriceUsd = extractReferencePriceUsd(liveCard);
     const executionPriceUsd =
-      liveQuote?.executionPriceUsd || extractExecutionPriceUsd(liveCard) || referencePriceUsd;
+      liveQuote?.executionPriceUsd || (simInput.mint === SOLANA_CONSTANTS.USDC_MINT ? extractExecutionPriceUsd(liveCard) : 0);
     const priceImpactPct = liveQuote?.priceImpactPct ?? 0;
 
     const fairPrice = evaluateFairPrice({
@@ -875,14 +860,18 @@ export async function handleGiftApiRequest(request, env = {}, ctx = {}) {
       return jsonResponse({ error: 'Gift card not found.', id: giftId }, 404);
     }
 
-    const liveCard = await getCardById({
+    const candidate = await getCardById({
       cardId: gift.cardId,
       env,
       amountUsd: gift.amountUsd,
     }).catch(() => null);
 
-    const { currentValueUsd, valueChangePct } = computeGiftLiveValue(gift, liveCard);
-    const insightLine = buildInsightLine({ gift, currentValueUsd, valueChangePct, liveCard });
+    const liveCard = candidate?.mint === gift.mint ? candidate : null;
+    const { currentValueUsd, valueChangePct, valuationAvailable } = computeGiftLiveValue(gift, liveCard);
+    const insightLine = valuationAvailable
+      ? buildInsightLine({ gift, currentValueUsd, valueChangePct, liveCard })
+      : 'No matching price is available. Showing the original gift amount.';
+
     const { shareUrl, blinkUrl, dialToUrl } = buildGiftUrls(origin, gift.id);
 
     // Keep status consistently uppercase ('WRAPPED' | 'UNWRAPPED')
@@ -900,6 +889,7 @@ export async function handleGiftApiRequest(request, env = {}, ctx = {}) {
       liveCard,
       currentValueUsd,
       valueChangePct,
+      valuationAvailable,
       insightLine,
       shareUrl,
       blinkUrl,
